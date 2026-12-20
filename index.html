@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linha do Tempo Bíblica</title>
+<style>
+:root {
+  color-scheme: light;
+  accent-color: var(--destaque);
+  --tinta: #1c1e1a;
+  --suave: #5c6056;
+  --papel: #fdfcf9;
+  --papel-alt: #f8f6f0;
+  --superficie: #ffffff;
+  --linha: #dcd9cf;
+  --linha-forte: #c9c4b6;
+  --destaque: #254d8a;
+  --destaque-suave: #e6edf7;
+  --regua: #b3176f;
+  --raio-sm: 6px;
+  --raio-md: 10px;
+  --sombra-sm: 0 4px 16px rgba(28, 30, 26, .10);
+  --sombra-md: 0 10px 28px rgba(28, 30, 26, .14);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+* { box-sizing: border-box; }
+::selection { background: var(--destaque-suave); color: var(--tinta); }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { display: flex; flex-direction: column; background: var(--papel); color: var(--tinta); font: 15px/1.45 "Source Sans 3", "Segoe UI", system-ui, sans-serif; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+#temas, #legenda, #cfgp, #ficha, #clegenda, #cficha, #aficha, #arv { scrollbar-width: thin; scrollbar-color: var(--linha-forte) transparent; }
+#ir, #busca { font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-sm); padding: 4px 8px; caret-color: var(--destaque); transition: border-color 150ms ease, box-shadow 150ms ease; }
+#ir:hover, #busca:hover { border-color: var(--suave); }
+#ir:focus, #busca:focus { border-color: var(--destaque); }
+.busca-wrap { position: relative; display: inline-flex; align-items: center; }
+.busca-wrap .busca-ico { position: absolute; left: 8px; width: 14px; height: 14px; color: var(--suave); pointer-events: none; flex: none; }
+#busca { width: 176px; padding-left: 27px; }
+#mapa.mini { cursor: ew-resize; }
+#mapa.medindo { cursor: crosshair; }
+#dicaM { position: fixed; z-index: 9; pointer-events: none; background: #1c1e1a; color: #fff; font-size: 12.5px; padding: 4px 9px; border-radius: var(--raio-sm); white-space: nowrap; box-shadow: var(--sombra-sm); }
+#dicaM b { font-weight: 600; }
+#mapa line.forte { stroke: #3d4038; stroke-opacity: .5; stroke-width: 1.4; }
+#mapa .medv { stroke: var(--regua); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+#mapa .medh { stroke: var(--regua); stroke-width: 2.5; pointer-events: none; }
+#mapa .medf { fill: #fff; stroke: var(--regua); stroke-width: 1.5; pointer-events: none; }
+#mapa .medt { fill: var(--regua); font-size: 13.5px; font-weight: 700; paint-order: stroke; stroke: var(--papel); stroke-width: 5px; pointer-events: none; }
+@keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes cardIn { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes pillIn { from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+@keyframes dlgIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+#barraMedir { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px; background: var(--regua); color: #fff; font-size: 13px; box-shadow: 0 4px 16px rgba(179, 23, 111, .32); max-width: calc(100% - 24px); animation: pillIn 180ms var(--ease-out); }
+#barraMedir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#barraMedir button { padding: 2px 9px; font-size: 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .16); color: #fff; }
+#barraMedir button:hover { background: rgba(255, 255, 255, .28); border-color: #fff; }
+#vermenu { position: absolute; z-index: 5; right: 0; top: calc(100% + 4px); display: flex; flex-direction: column; gap: 4px; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-md); padding: 6px; box-shadow: var(--sombra-sm); min-width: 210px; transform-origin: top right; }
+details[open] > #vermenu, details[open] > #cfgp { animation: popIn 160ms var(--ease-out); }
+#vermenu button { text-align: left; }
+#zctrl { display: inline-flex; align-items: stretch; border: 1px solid var(--linha); border-radius: var(--raio-sm); background: var(--superficie); overflow: hidden; }
+#zctrl button { border: 0; border-radius: 0; padding: 4px 9px; background: transparent; }
+#zctrl button:hover { background: var(--papel-alt); }
+#zctrl button:active:not(:disabled) { transform: none; background: var(--linha); }
+#zpct { align-self: center; min-width: 3.4em; white-space: nowrap; padding: 0 6px; font-size: 12.5px; text-align: center; color: var(--suave); font-variant-numeric: tabular-nums; border-left: 1px solid var(--linha); border-right: 1px solid var(--linha); }
+#temas.oculta { display: none; } #temas .fecha { margin-left: auto; border: 0; background: none; color: var(--suave); font-size: 16px; min-width: 28px; min-height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--raio-sm); }
+#temas .fecha:hover { background: var(--papel-alt); color: var(--tinta); }
+#cfgp .exibir { padding: 2px 0 6px; } #cfgp .exibir b { display: block; }
+#cfgp .proprio { font-size: 12.5px; color: var(--suave); margin-left: auto; padding-left: 10px; }
+#temas { display: flex; gap: 6px; align-items: center; padding: 4px 14px; border-bottom: 1px solid var(--linha); background: var(--papel); overflow-x: auto; white-space: nowrap; font-size: 13px; }
+#temas small { color: var(--suave); font-size: 12px; font-weight: 600; margin-left: 4px; } #temas small:first-child { margin-left: 0; }
+#temas .sepbar { width: 1px; height: 16px; background: var(--linha); flex: none; margin: 0 4px; }
+#temas button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; touch-action: pan-x; transition: transform 140ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+#temas button .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+#temas button.arrastando { opacity: .5; cursor: grabbing; }
+#temas button.off { opacity: .82; color: var(--suave); border-style: dashed; background: var(--papel-alt); }
+#temas button.sep[aria-pressed=true] { background: var(--destaque-suave); color: var(--destaque); border-color: var(--destaque); font-weight: 600; }
+#temas button.sep[aria-pressed=true]::before { content: '↓'; font-weight: 700; }   /* separado numa linha própria: claro com seta; ligado (À parte): azul cheio */
+#temas button[aria-pressed=true]:not(.sep) .dot { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85); }
+header { border-bottom: 1px solid var(--linha); background: var(--papel-alt); padding: 6px 14px; display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+.hsep { width: 1px; height: 20px; background: var(--linha); flex: none; }
+h1, h2 { font-family: "Libre Baskerville", Georgia, serif; margin: 0; }
+h1 { font-size: 16.5px; letter-spacing: -.01em; } h2 { font-size: 18px; line-height: 1.3; }
+button, summary { font: inherit; color: inherit; background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-sm); padding: 4px 10px; cursor: pointer; white-space: nowrap; transition: transform 140ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, color 150ms ease; }
+button:active:not(:disabled), summary:active { transform: scale(0.97); }
+@media (min-width: 721px) { body.confortavel header { padding: 8px 14px; } body.confortavel #temas { padding: 6px 14px; } body.confortavel :is(button, summary) { padding: 5px 11px; } }   /* no celular, o topo fica como estava (pedido do autor) */
+button:hover, summary:hover { border-color: var(--suave); }
+#bleg { background: var(--destaque-suave); border-color: #c5d4ea; color: var(--destaque); font-weight: 600; }
+#bleg:hover { border-color: var(--destaque); }
+:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.grupo { display: flex; gap: 6px; align-items: center; }
+#modos { gap: 0; }
+#modos button { position: relative; border-radius: 0; margin-right: -1px; }
+#modos button:hover { z-index: 1; }
+#modos button[aria-pressed=true] { z-index: 2; }
+#modos button:focus-visible { z-index: 3; }
+#modos button:first-child { border-radius: var(--raio-sm) 0 0 var(--raio-sm); } #modos button:last-child { border-radius: 0 var(--raio-sm) var(--raio-sm) 0; }
+button[aria-pressed=true] { background: var(--destaque); color: #fff; border-color: var(--destaque); }
+details { position: relative; } summary { list-style: none; } summary::-webkit-details-marker { display: none; }
+#cfgp { position: absolute; z-index: 5; left: auto; right: 0; top: calc(100% + 4px); background: var(--superficie); border: 1px solid var(--linha); border-radius: var(--raio-md); padding: 8px 12px; box-shadow: var(--sombra-md); overflow-x: hidden; max-height: calc(100vh - 120px); overflow-y: auto; min-width: 270px; max-width: calc(100vw - 20px); transform-origin: top right; }
+#cfgp.esq { transform-origin: top left; }
+#cfgp fieldset { border: 0; border-top: 1px solid var(--linha); margin: 0; padding: 6px 0 4px; }
+#cfgp fieldset:first-of-type { border-top: 0; }
+#cfgp legend { padding: 0; font-weight: 700; }
+#cfgp label { display: flex; align-items: center; gap: 8px; padding: 3px 0; white-space: nowrap; }
+#cfgp .sub { padding-left: 22px; } #cfgp .sub small { color: var(--suave); }
+#cfgp .alca { cursor: grab; color: var(--suave); min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; margin-right: 4px; touch-action: none; user-select: none; border-radius: 4px; }
+#cfgp .alca:hover { background: var(--papel-alt); color: var(--tinta); }
+#cfgp .alca:focus-visible { outline: 2px solid var(--destaque); }
+#cfgp .linha { display: flex; align-items: center; } #cfgp .arrastando { opacity: .45; }
+#cfgp .rest { margin-top: 0; flex: 1; }
+#cfgp .exporta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid var(--linha); margin-top: 6px; padding-top: 8px; } #cfgp .exporta b { flex-basis: 100%; } #cfgp .expmsg { flex-basis: 100%; color: var(--suave); }
+#cfgp .abas { display: flex; position: sticky; top: -8px; z-index: 1; background: #fff; margin: -8px -12px 6px; padding: 4px 8px 0; border-bottom: 1px solid var(--linha); }
+#cfgp .abas button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 6px 12px; color: var(--suave); }
+#cfgp .abas button[aria-selected=true] { border-bottom-color: var(--destaque); color: var(--tinta); font-weight: 700; }
+#cfgp .cfgfim { display: flex; gap: 8px; position: sticky; bottom: -8px; background: #fff; margin: 4px -12px -8px; padding: 8px 12px; border-top: 1px solid var(--linha); }
+.dica { font-weight: 400; fill: var(--suave); letter-spacing: 0; }
+main { position: relative; flex: 1; min-height: 0; }
+#mapa { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; outline-offset: -2px; }
+#mapa.arrastando { cursor: grabbing; }
+#mapa text { pointer-events: none; }
+.item { cursor: pointer; outline: none; }
+.item text { font-size: 13px; font-weight: 600; } .item .d { font-weight: 400; }
+.item .m { transition: stroke-width 120ms ease, filter 120ms ease; }
+.item:hover .m { filter: brightness(0.95); }
+.item:hover .m, .item:focus-visible .m { stroke: var(--tinta); stroke-width: 2.5; }
+.item:focus-visible line { stroke: var(--tinta); stroke-width: 4; }
+.item.ativo .m { stroke: var(--tinta); stroke-width: 3; stroke-dasharray: none; }
+.fora { paint-order: stroke; stroke: var(--papel); stroke-width: 3px; stroke-linejoin: round; }
+.nomefaixa.sub { font-size: 12px; letter-spacing: 0; }
+#mapa rect.junto { stroke: #1c1e1a; stroke-opacity: .6; stroke-width: 1.2; stroke-dasharray: 3 2; }
+#mapa rect.comum { fill: #fff; fill-opacity: .62; stroke: #1c1e1a; stroke-opacity: .75; stroke-width: 1.2; stroke-dasharray: 3 2; cursor: pointer; } #mapa .cargofundo { fill: #fdfcf9; fill-opacity: .9; pointer-events: none; }
+#mapa .cargosep { stroke: var(--linha); stroke-dasharray: 2 3; pointer-events: none; } #mapa text.nomecargo { font-size: 12px; font-weight: bold; paint-order: stroke; stroke: var(--papel); stroke-width: 3px; stroke-linejoin: round; }
+#ficha .juntos { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 3px; }
+#ficha .juntos button { display: block; width: 100%; min-height: 28px; padding: 4px 8px; border: 0; border-radius: var(--raio-sm); background: transparent; cursor: pointer; color: var(--cor-txt, var(--cor)); font-weight: 600; text-align: left; white-space: normal; line-height: 1.35; }
+#ficha .juntos button:hover { background: var(--papel-alt); }
+#ficha .juntos button:focus-visible { outline: 2px solid var(--destaque); outline-offset: 1px; background: var(--papel-alt); }
+.nomegrupo { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; stroke-linejoin: round; }
+.puxa { fill: #b9b4a6; transition: fill .15s; } .puxa.ativa { fill: var(--regua); } .insere { stroke: var(--regua); stroke-width: 2.5; } .movendo { opacity: .55; }
+#mapa.ajusta-alt { cursor: ns-resize; } #mapa.ajusta-ordem { cursor: grabbing; }
+.nomefaixa { font-size: 12.5px; font-weight: 700; letter-spacing: .03em; paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
+.minitxt { font-size: 11.5px; font-weight: 600; pointer-events: none; }
+.eixo { font-size: 12px; fill: var(--suave); font-variant-numeric: tabular-nums; }
+#ficha { position: absolute; right: 14px; top: 68px; width: min(340px, calc(100% - 28px)); max-height: calc(100% - 82px); overflow: auto; background: var(--superficie); border: 1px solid var(--linha); border-top: 4px solid var(--cor); border-radius: var(--raio-md); padding: 0; box-shadow: var(--sombra-md); }
+#ficha.abrindo { animation: cardIn 180ms var(--ease-out); }
+#ficha.esq { right: auto; left: 14px; }
+#ficha .fcab { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid #efece4; }
+#ficha .ftit { min-width: 0; flex: 1; }
+#ficha .ftema { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--cor-txt, var(--suave)); margin-bottom: 2px; }
+#ficha .fdrag { color: #9e9a8e; display: none; user-select: none; }
+#ficha .fdata { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--suave); font-variant-numeric: tabular-nums; }
+#ficha .fcorpo { padding: 10px 14px 12px; font-size: 14px; line-height: 1.5; }
+#ficha .fcorpo > p:first-child { margin-top: 0; }
+#ficha .frod { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: var(--papel-alt); border-top: 1px solid #efece4; }
+#ficha .medir { font-size: 13px; font-weight: 600; padding: 5px 10px; }
+#ficha .medir.ativo { background: var(--regua); color: #fff; border-color: var(--regua); }
+#ficha .fhint { font-size: 12px; color: var(--suave); }
+#ficha .medres { color: var(--regua); font-weight: 700; margin-top: 10px; }
+@media (pointer: fine) and (min-width: 721px) { #ficha .fcab, #leg .ltit { cursor: move; } #ficha .fdrag { display: inline; } #ficha.arrastando, #leg.arrastando { user-select: none; box-shadow: 0 14px 36px rgba(28, 30, 26, .22); } }
+#ficha .simbh { margin: 12px 0 4px; font-size: 13.5px; color: var(--cor-txt, var(--cor)); } #ficha ul.simb { margin: 0; padding-left: 18px; } #ficha ul.simb li { margin: 4px 0; } #ficha p { margin: 8px 0 0; } #ficha a { color: var(--destaque); } #ficha .cert { color: var(--suave); font-size: 12.5px; }
+.fechar { float: right; padding: 0 8px; margin-left: 8px; font-size: 18px; line-height: 1.3; min-width: 28px; min-height: 28px; }
+#ficha .fcab .fechar, #leg .ltit .fechar, #dlg .topo .fechar, #darv .topo .fechar { float: none; margin: 0; flex: none; width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--raio-sm); background: var(--papel-alt); color: var(--suave); }
+#ficha .fcab .fechar:hover, #leg .ltit .fechar:hover, #dlg .topo .fechar:hover, #darv .topo .fechar:hover { color: var(--tinta); border-color: var(--suave); }
+#legenda { display: flex; flex-wrap: nowrap; gap: 3px 14px; align-items: center; padding: 4px 14px; border-top: 1px solid var(--linha); font-size: 12px; line-height: 18px; color: var(--suave); overflow-x: auto; white-space: nowrap; }   /* uma linha só, rolando para o lado */
+@media (max-width: 720px) { #cores span { order: -1; } }
+#legenda.oculta { display: none; } #legenda .simb, #cores span { display: inline-flex; align-items: center; gap: 5px; }
+#legenda svg { height: 12px; width: auto; flex: none; } #cores { display: contents; }
+#cores i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+#cores::before { content: ''; border-left: 1px solid var(--linha); align-self: stretch; }
+#rodape { display: flex; gap: 6px 16px; align-items: center; padding: 3px 14px; font-size: 12.5px; color: var(--suave); border-top: 1px solid var(--linha); }
+#nota { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#trilha { display: flex; align-items: center; gap: 2px; white-space: nowrap; flex: none; }
+#trilha button { border: 0; background: none; min-height: 24px; padding: 2px 6px; border-radius: 4px; color: var(--destaque); text-decoration: underline; text-underline-offset: 2px; }
+#trilha button:hover { background: var(--destaque-suave); }
+#trilha span { color: var(--suave); } #trilha b { padding: 2px 4px; color: var(--tinta); }
+dialog { border: 1px solid var(--linha); border-radius: 10px; width: min(860px, 94vw); max-height: 92vh; padding: 18px 22px; background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra-md); }
+dialog[open]:not(#dlg):not(#darv) { animation: dlgIn 190ms var(--ease-out); }
+dialog::backdrop { background: rgba(28, 30, 26, .42); backdrop-filter: blur(2px); }
+#dlg, #darv { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
+#dlg[open], #darv[open] { display: flex; flex-direction: column; }
+#dlg .topo, #darv .topo { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--linha); }
+#dlg h2, #darv h2 { margin: 0; font-size: 17px; flex: 1; } #dlg .topo .fechar, #darv .topo .fechar { float: none; margin: 0; }
+#cosmo { flex: 1; min-height: 0; position: relative; display: flex; justify-content: center; padding: 8px; }
+#cmapa { position: relative; height: 100%; max-height: calc((100vw - 16px) * 1.4144); aspect-ratio: 1414 / 2000; }
+#cmapa img { width: 100%; height: 100%; display: block; }
+#cmapa .cp { position: absolute; transform: translate(-50%, -50%); width: 8%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#cmapa .cp.ceu { width: 17%; aspect-ratio: 2.1; border-radius: 10px; }
+#cmapa .cp:hover, #cmapa .cp:focus-visible, #cmapa .cp.ativo { outline: 3px solid var(--destaque); outline-offset: 2px; background: #ffffff33; }
+#clegenda, :is(#cficha, #aficha) { position: absolute; top: 0; bottom: 0; width: min(420px, 100%); overflow: auto; background: #fff; box-shadow: 0 6px 24px #0003; padding: 14px 16px; }
+#clegenda { left: 0; } :is(#cficha, #aficha) { right: 0; }
+#clegenda button.ativo { background: #eef2f8; } #clegenda button { white-space: normal; display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 4px; font: inherit; border-bottom: 1px solid var(--linha); }
+#clegenda button b { display: block; } #clegenda button span { font-size: 13px; color: var(--suave); }
+:is(#cficha, #aficha) h3 { margin: 0 30px 6px 0; } :is(#cficha, #aficha) .ref { color: var(--suave); font-size: 13.5px; }
+:is(#cficha, #aficha) h4 { margin: 16px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+:is(#cficha, #aficha) p { font-size: 14.5px; } :is(#cficha, #aficha) .vers b { display: block; font-size: 13px; color: var(--suave); margin-bottom: 2px; } :is(#cficha, #aficha) blockquote { margin: 8px 0; padding: 4px 0 4px 12px; border-left: 3px solid var(--linha); font-size: 14.5px; }
+#cpop { position: fixed; z-index: 9; pointer-events: none; max-width: 300px; background: #1c1e1a; color: #fff; font-size: 13px; padding: 6px 10px; border-radius: 6px; box-shadow: 0 2px 8px #0004; }
+#cpop b { display: block; }
+.leg { display: grid; grid-template-columns: 44px 1fr; gap: 10px 12px; align-items: center; margin: 12px 0 16px; font-size: 14px; }
+#leg .ltit { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+#leg .ltit .fechar { float: none; margin: 0; }
+#leg .labas { display: flex; gap: 4px; border-bottom: 1px solid var(--linha); margin: 0 -22px 14px; padding: 0 22px; overflow-x: auto; }
+#leg .labas button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 7px 12px; color: var(--suave); font-size: 14px; }
+#leg .labas button[aria-selected=true] { border-bottom-color: var(--destaque); color: var(--tinta); font-weight: 700; }
+#leg .lgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+#leg .lcard { background: var(--papel-alt); border: 1px solid var(--linha); border-radius: var(--raio-sm); padding: 10px 12px; font-size: 13.5px; }
+#leg .lcard h3 { margin: 0 0 6px; font-size: 13.5px; color: var(--tinta); }
+#leg .lcard p { margin: 4px 0 0; font-size: 13.5px; color: var(--suave); }
+#leg kbd { display: inline-block; padding: 1px 5px; font: 600 12px/1.3 ui-monospace, Consolas, monospace; background: var(--superficie); border: 1px solid var(--linha-forte); border-radius: 4px; color: var(--tinta); }
+dialog p { font-size: 14.5px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+@media (max-width: 720px) {
+  .hsep { display: none; }
+  #temas { padding: 6px 14px; }
+  header { padding: 6px 10px; gap: 6px; justify-content: space-between; } header .grupo { flex-wrap: wrap; max-width: 100%; } h1 { width: 100%; font-size: 15px; }
+  #atalhos { order: 9; width: 100%; flex-wrap: nowrap; } .busca-wrap { flex: 1; min-width: 0; } #busca { width: 100%; }
+  #ficha, #ficha.esq { top: auto; left: auto; bottom: 10px; right: 10px; width: calc(100% - 20px); max-height: 55%; }
+  #clegenda, :is(#cficha, #aficha) { top: auto; left: 0; right: 0; width: auto; max-height: 60%; }
+  #cfgp { position: fixed; left: 10px; right: 10px; top: auto; bottom: 10px; min-width: 0; max-height: 70vh; }
+  header h1 { width: auto; flex: 1; } #arvc .no { height: 24px; line-height: 22px; font-size: 12.5px; } #modos button { padding: 4px 8px; }
+  button, summary { padding: 5px 8px; }
+}
+#arvw { flex: 1; min-height: 0; position: relative; } #arv { height: 100%; overflow: auto; display: flex; flex-direction: column; touch-action: pan-x pan-y; } #arv > * { flex-shrink: 0; }
+#arv.arrastando { cursor: grabbing; user-select: none; } #arvz { margin: auto; position: relative; }
+.arvbar { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--linha); overflow-x: auto; white-space: nowrap; font-size: 13.5px; }
+.arvbar .seg { display: flex; } .arvbar .seg button { position: relative; border-radius: 0; margin-right: -1px; padding: 3px 9px; } .arvbar .seg button:hover { z-index: 1; } .arvbar .seg button[aria-pressed=true] { z-index: 2; } .arvbar .seg button:focus-visible { z-index: 3; } .arvbar .seg button:first-child { border-radius: 6px 0 0 6px; } .arvbar .seg button:last-child { border-radius: 0 6px 6px 0; }
+.arvbar #azv { min-width: 52px; } .arvbar select, .arvbar input { font: inherit; padding: 3px 6px; border: 1px solid var(--linha); border-radius: 6px; background: #fff; } .arvbar input { width: 150px; } #abres { color: var(--suave); }
+#arvc .apagado { opacity: .22; } #arvc .era { font-size: 11px; font-weight: bold; }
+#arvc { position: relative; transform-origin: 0 0; } #arvc svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+#arvc .no { position: absolute; height: 24px; padding: 0 4px; border: 1px solid #8a8f84; border-radius: 12px; background: #fff; font-size: 14px; line-height: 22px; font-family: inherit;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+:is(#arvc .no, .arvleg span).rei { background: #f3e7c9; border-color: #a8873a; } :is(#arvc .no, .arvleg span).sac { background: #e3ecf5; border-color: #5b7a99; }
+:is(#arvc .no, .arvleg span).omit { border-style: dashed; color: var(--suave); }
+.arvleg { text-align: center; font-size: 13px; color: var(--suave); margin: 8px; } .arvleg span { display: inline-block; padding: 0 8px; border: 1px solid #8a8f84; border-radius: 11px; margin: 2px; background: #fff; }
+.arvleg .liga { border: 0; color: #9a3b2a; background: none; } #arvw.com #arvz { margin-left: 8px; }
+#arvc .tit { background: #fff; border: 0; padding: 0; font-family: inherit; cursor: pointer; text-decoration: underline dotted; } #arvc .no small { font-size: 10.5px; color: var(--suave); margin-left: 4px; }
+.lk { border: 0; background: none; padding: 0; color: var(--destaque); text-decoration: underline; font: inherit; cursor: pointer; } #arvc .no.fim { font-weight: bold; border-width: 2px; }
+#arvc .no:hover, #arvc .no:focus-visible, #arvc .no.ativo { outline: 3px solid var(--destaque); outline-offset: 1px; }
+#arvc .tit { position: absolute; font-size: 12px; font-weight: bold; color: var(--suave); text-align: center; line-height: 1.1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Linha do Tempo Bíblica</h1>
+  <span class="hsep" aria-hidden="true"></span>
+  <div class="grupo" id="modos" role="group" aria-label="Escala">
+    <button data-m="1" aria-pressed="true" title="Alarga os períodos com mais conteúdo">Ajustado</button>
+    <button data-m="0" aria-pressed="false" title="Cada ano ocupa o mesmo espaço">Real</button>
+  </div>
+  <span class="hsep" aria-hidden="true"></span>
+  <div class="grupo" id="atalhos">
+    <button id="tudo" title="Volta à vista inteira">Tudo</button>
+    <select id="ir" aria-label="Ir para uma época ou assunto"><option value="">Ir para…</option></select>
+    <span class="busca-wrap" role="search"><svg class="busca-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="M10.5 10.5 14 14"/></svg><input id="busca" type="search" list="nomes" placeholder="Buscar…" title="Buscar nome, evento ou referência (atalho: /)" aria-label="Buscar nome, evento ou referência" autocomplete="off"></span><datalist id="nomes"></datalist>
+  </div>
+  <span class="hsep" aria-hidden="true"></span>
+  <div class="grupo">
+    <span id="zctrl" role="group" aria-label="Zoom"><button id="menos" aria-label="Afastar" title="Afastar">−</button><output id="zpct" title="Zoom em relação à vista inteira">100%</output><button id="mais" aria-label="Aproximar" title="Aproximar">+</button></span>
+    <details id="cfg"><summary>Configurações</summary><div id="cfgp"><div class="abas" role="tablist" aria-label="Configurações"><button type="button" role="tab" id="abaAss" aria-controls="faixas" aria-selected="true">Assuntos</button><button type="button" role="tab" id="abaExib" aria-controls="exib" aria-selected="false" tabindex="-1">Exibição</button></div><div id="faixas" role="tabpanel" aria-labelledby="abaAss"></div><div id="exib" role="tabpanel" aria-labelledby="abaExib" hidden></div><div class="cfgfim"></div></div></details>
+    <details id="ver"><summary>Outros mapas</summary><div id="vermenu"><button id="bcosmo">Cosmologia bíblica</button><button id="barv">Genealogia de Adão a Jesus</button></div></details><button id="bleg" title="Legenda e ajuda">Legenda</button>
+  </div>
+</header>
+<nav id="temas" aria-label="Temas"></nav>
+<main>
+  <div id="barraMedir" role="status" hidden><span id="medirTxt"></span><button type="button" id="cancMedir">Cancelar</button></div>
+  <svg id="mapa" tabindex="0" role="group" aria-label="Linha do tempo navegável da Criação à Eternidade. Use as setas para andar entre os marcos e Shift com as setas para mover a vista."></svg>
+  <aside id="ficha" hidden role="region" aria-label="Detalhes do marco"></aside>
+  <div id="anuncio" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</main>
+<div id="legenda" role="region" aria-label="Legenda">
+  <span class="simb"><svg aria-hidden="true" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="#5c6056"/></svg>marco numa data</span>
+  <span class="simb"><svg aria-hidden="true" viewBox="0 0 22 14"><rect x="1" y="3" width="20" height="8" rx="3" fill="#5c6056"/></svg>período</span>
+  <span class="simb"><svg aria-hidden="true" viewBox="0 0 22 14"><rect x="1" y="3" width="20" height="8" rx="3" fill="#c8c3b6" stroke="#5c6056" stroke-dasharray="3 2"/></svg>simbólico ou parêntese</span>
+  <span class="simb"><svg aria-hidden="true" viewBox="0 0 10 14"><line x1="5" x2="5" y1="3" y2="13" stroke="#5c6056" stroke-width="2"/></svg>marco sem espaço: aproxime</span>
+  <span class="simb"><svg aria-hidden="true" viewBox="0 0 22 14"><rect width="22" height="14" fill="url(#hachLeg)"/></svg>de hoje ao Arrebatamento: data não revelada</span>
+  <span class="simb"><b>~</b> data aproximada</span>
+  <span class="simb" id="estrela" hidden><b>★</b> traz o Apocalipse</span>
+  <span id="cores"></span>
+</div>
+<footer id="rodape"><nav id="trilha" aria-label="Onde você está"></nav><span id="nota"></span></footer>
+<dialog id="dlg" aria-label="A Terra na cosmologia bíblica"><div class="topo"><h2>A Terra na cosmologia bíblica</h2><button id="cbleg" aria-expanded="false">Legenda</button><button class="fechar" aria-label="Fechar">×</button></div>
+  <div id="cosmo"><div id="cmapa"><img src="imagens/mapaCosmologiaBiblica.png" alt="Corte transversal do universo na linguagem do Antigo Testamento, numerado de 1 a 11"></div>
+    <aside id="clegenda" hidden aria-label="Legenda do mapa"></aside><aside id="cficha" hidden aria-live="polite"></aside></div><div id="cpop" hidden></div></dialog>
+
+<dialog id="darv" aria-label="Genealogia de Adão a Jesus"><div class="topo"><h2>Genealogia de Adão a Jesus</h2><button class="fechar" aria-label="Fechar">×</button></div>
+  <div class="arvbar" role="toolbar" aria-label="Controles da genealogia"><span class="seg"><button id="azm" aria-label="Afastar" title="Afastar">−</button><button id="azv" title="Voltar ao tamanho normal">100%</button><button id="azp" aria-label="Aproximar" title="Aproximar">+</button></span><button id="azt" title="Encaixar a árvore inteira na tela">Ver tudo</button><span class="seg" role="group" aria-label="Posição da árvore"><button id="adt" aria-pressed="false" title="Adão à esquerda, Jesus à direita">Deitada</button><button id="aep" aria-pressed="false" title="Adão em cima, Jesus embaixo">Em pé</button></span><label>Destacar <select id="alin"><option value="todas">todas as linhas</option><option value="tronco">o tronco (Adão a Davi)</option><option value="mateus">Mateus, por Salomão</option><option value="lucas">Lucas, por Natã</option><option value="sacerdotes">os sacerdotes</option></select></label><input id="abusca" type="search" list="anomes" placeholder="Buscar nome ou época" aria-label="Buscar um nome ou uma época na genealogia" enterkeyhint="search"><datalist id="anomes"></datalist><span id="abres" aria-live="polite"></span></div>
+  <div id="arvw"><div id="arv"><p class="arvleg"><span class="rei">rei de Judá</span> <span class="sac">sumo sacerdote</span> <span class="omit">geração que Mateus pula</span> <span class="liga">- - - o mesmo nome em Mateus e em Lucas</span><br>O número ao lado do nome é a idade; com “~” na frente, é estimada pelas datas. Clique num nome para ver a ficha, ou no título de uma coluna para ver como ela se forma. Arraste para mover; Ctrl + roda do mouse ou pinça para aproximar. As cores do fundo são as épocas de Tempo de vida.</p><div id="arvc"></div></div><aside id="aficha" hidden aria-live="polite"></aside></div></dialog>
+
+<dialog id="leg" aria-label="Legenda e uso">
+  <div class="ltit"><h2>Legenda e guia de uso</h2><button class="fechar" aria-label="Fechar">×</button></div>
+  <div class="labas" role="tablist" aria-label="Seções da ajuda">
+    <button type="button" role="tab" id="lAbaSimb" aria-controls="lSimb" aria-selected="true">Símbolos</button>
+    <button type="button" role="tab" id="lAbaNav" aria-controls="lNav" aria-selected="false" tabindex="-1">Como navegar</button>
+    <button type="button" role="tab" id="lAbaEsc" aria-controls="lEsc" aria-selected="false" tabindex="-1">Escala e faixas</button>
+  </div>
+  <div id="lSimb" role="tabpanel" aria-labelledby="lAbaSimb">
+    <p><button id="bcosmo2">A Terra na cosmologia bíblica</button> <button id="barv2">Genealogia de Adão a Jesus</button></p>
+    <div class="leg">
+      <svg width="44" height="20" aria-hidden="true"><rect x="1" y="2" width="42" height="16" rx="4" fill="#40454f"/></svg><span>Período com datas históricas ou calculadas.</span>
+      <svg width="44" height="20" aria-hidden="true"><rect x="1" y="2" width="42" height="16" rx="4" fill="#8f6f5c" stroke="#5c6056" stroke-dasharray="4 3"/></svg><span>Borda tracejada: posição simbólica, sem data revelada.</span>
+      <svg width="44" height="20" aria-hidden="true"><defs><linearGradient id="esmLeg"><stop offset="0" stop-color="#40454f"/><stop offset=".6" stop-color="#40454f"/><stop offset="1" stop-color="#40454f" stop-opacity=".15"/></linearGradient></defs><rect x="1" y="2" width="42" height="16" rx="4" fill="url(#esmLeg)" stroke="#fff"/></svg><span>Barra que esmaece no fim: a Bíblia não diz quando a pessoa morreu (como a maioria dos doze filhos de Jacó); o fim é estimado, e não se mostra idade.</span>
+      <svg width="44" height="20" aria-hidden="true"><rect x="1" y="2" width="42" height="16" rx="4" fill="#a35a2e" fill-opacity=".45" stroke="#5c6056" stroke-dasharray="4 3"/></svg><span>Barra clara e tracejada depois de um reino: ele já não governa, mas a região manteve a língua e a cultura dele (a Grécia até o império islâmico).</span>
+      <svg width="44" height="20" aria-hidden="true"><circle cx="22" cy="10" r="6" fill="#254d8a"/></svg><span>Marco num só momento (quando o texto não dá um período).</span>
+      <svg width="44" height="20" aria-hidden="true"><line x1="22" x2="22" y1="4" y2="18" stroke="#254d8a" stroke-width="2"/></svg><span>Tracinho no pé da faixa: marco sem espaço para o nome. Aproxime para vê-lo.</span>
+      <svg width="44" height="20" aria-hidden="true"><rect width="44" height="20" fill="url(#hach2)"/><defs><pattern id="hach2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="#7a2048" opacity=".25"/></pattern></defs></svg><span>De hoje ao arrebatamento: tempo de duração desconhecida.</span>
+      <svg width="44" height="20" aria-hidden="true"><defs><linearGradient id="dif2"><stop offset="0" stop-color="#7a2048" stop-opacity="0"/><stop offset=".3" stop-color="#7a2048" stop-opacity=".6"/><stop offset="1" stop-color="#7a2048" stop-opacity="0"/></linearGradient></defs><rect y="6" width="44" height="9" fill="url(#dif2)"/></svg><span>Mancha no eixo: a folga de cerca de 50 anos do “~6000”, que vem da análise dos outros marcos. Não é uma data.</span>
+    </div>
+  </div>
+  <div id="lNav" role="tabpanel" aria-labelledby="lAbaNav" hidden>
+    <div class="lgrid">
+      <div class="lcard"><h3>Mover e aproximar</h3><p>Arraste para mover o mapa. A roda do mouse rola as faixas; use <kbd>Ctrl</kbd> + roda, os botões <kbd>−</kbd> / <kbd>+</kbd> ou dois dedos no celular para aproximar. Clique ou arraste no minimapa sob o eixo para pular de trecho.</p></div>
+      <div class="lcard"><h3>Medir intervalos</h3><p>Clique num marco e segure <kbd>Ctrl</kbd> ao clicar no segundo (ou use <b>Medir até outro marco</b> na ficha). Entre duas pessoas, mostra quanto viveram juntas ou o intervalo entre morte e nascimento.</p></div>
+      <div class="lcard"><h3>Teclado</h3><p><kbd>Tab</kbd> entra no mapa; setas andam de marco em marco; <kbd>Enter</kbd> abre a ficha; <kbd>Shift</kbd> + setas movem a vista; <kbd>/</kbd> foca a busca; <kbd>Esc</kbd> fecha a ficha, menus ou cancela a medição.</p></div>
+      <div class="lcard"><h3>Altura e ordem das faixas</h3><p>Arraste a borda de baixo (ou a alça central no celular) para abrir ou compactar fileiras. Arraste o título de uma faixa para mudar a ordem (no celular, segure o título um instante). No computador, a ficha e esta legenda também se arrastam pelo título.</p></div>
+    </div>
+    <p>Para achar um nome, use <b>Buscar</b>; para pular a uma época, <b>Ir para</b>. Os anos do topo se repetem na régua de baixo, logo acima da legenda. <b>Restaurar o padrão</b>, em Configurações, volta tudo ao início.</p>
+  </div>
+  <div id="lEsc" role="tabpanel" aria-labelledby="lAbaEsc" hidden>
+    <p><b>Ajustado</b> alarga os períodos com mais conteúdo. <b>Real</b> dá a cada ano o mesmo espaço: os sete anos da Tribulação viram um risco, que se abre ao aproximar.</p>
+    <p>Tudo começa numa <b>linha do tempo única</b>, com os assuntos juntos; ao aproximar, aparecem mais marcos. Na barra de temas, você separa um assunto numa linha própria (e junta de novo com outro clique). <b>Tempo de vida</b> (genealogias, Jesus, apóstolos, pais da Igreja e reformadores), <b>Atuação e reinado</b> (juízes, sumos sacerdotes, reis e profetas) e <b>Texto bíblico</b> ficam à parte e abrem só em linha própria; a partir de 150%, os nomes vão entrando aos poucos.</p>
+    <p>Um bloco com <b>borda tracejada</b> junta pessoas ou marcos próximos demais naquele zoom: aproxime para separá-los ou clique nele para ver quem está dentro. Em <b>Atuação e reinado</b>, cada cargo tem sua linha (no Ajustado, profetas têm duas) e trechos tracejados mostram atuação simultânea. Nos <b>Reinos de Daniel</b>, clique num reino para ver a correspondência em Dn 2, Dn 7 e Dn 8.</p>
+    <p>Datas antes de Abraão seguem o texto massorético (Criação em ~3959 a.C.). Datas com “~” são aproximadas. Suas escolhas em Configurações ficam guardadas neste navegador.</p>
+  </div>
+</dialog>
+
+<script src="dados.js?v=20261220"></script>
+<script>
+const $ = s => document.querySelector(s), svg = $('#mapa'), NS = 'http://www.w3.org/2000/svg';
+const set = (e, at) => { for (const k in at) e.setAttribute(k, at[k]); };
+const el = (t, pai, at = {}) => { const e = document.createElementNS(NS, t); set(e, at); pai.append(e); return e; };
+// densidade (pedido do autor, 13/12/2026): compacta por padrão, para ver mais faixas de uma vez; confortável é a medida antiga
+let LINHA = 21, CAB = 16, VAO = 6;
+const TIT = .64, TOTAL = AJUSTE.at(-1)[1], EIXO = 40, MINI = 20, TOPO = EIXO + MINI, RODA = 22;   // RODA: régua de anos repetida embaixo, logo acima da legenda
+const GROSSO = matchMedia('(pointer: coarse)').matches, ALVO = GROSSO ? 34 : 24;   // tamanho mínimo do alvo de clique/toque
+const CERT = { aprox: 'Data aproximada.', calc: 'Data calculada pelo texto bíblico.', simb: 'Posição simbólica: a data não foi revelada ou é aberta.',
+  trad: 'Posição que vem da tradição (rabínica, Josefo ou cristã antiga), não do texto bíblico.',
+  segue: 'Tracejado: o reino já não governa, mas a região manteve a língua e a cultura dele.' };
+
+// ---- escala ----
+const interp = (v, tab) => { let i = 1; while (i < tab.length - 1 && v > tab[i][0]) i++;
+  const p = tab[i - 1], q = tab[i]; return p[1] + (v - p[0]) / (q[0] - p[0]) * (q[1] - p[1]); };
+let modo = 1;                       // 0 = real, 1 = ajustado (valores intermediários na animação)
+// No modo real, o vão entre hoje e o arrebatamento tem largura fixa (VAO_FUTURO), e não a de anos:
+// assim o eixo não deixa medir o ano do arrebatamento ou do ~6000.
+const VAO_FUTURO = 40, ESC_REAL = (TOTAL - VAO_FUTURO) / ((HOJE - CRIACAO) + (FIM - ARREB));
+const real = ano => ano <= HOJE ? (ano - CRIACAO) * ESC_REAL
+  : (HOJE - CRIACAO) * ESC_REAL + (ano < ARREB ? VAO_FUTURO * (ano - HOJE) / (ARREB - HOJE) : VAO_FUTURO + (ano - ARREB) * ESC_REAL);
+const pos = ano => (1 - modo) * real(ano) + modo * interp(ano, AJUSTE);
+const anoEm = u => { let a = CRIACAO, b = FIM; for (let i = 0; i < 60; i++) { const c = (a + b) / 2; pos(c) < u ? a = c : b = c; } return a; };
+let k = .15, x0 = 0, y0 = 0, W = 1, H = 1;
+const px = ano => (pos(ano) - x0) * k;
+// nome por partes (pedido do autor, 13/12/2026): primeiro só o nome; com mais zoom, o resto (sobrenome ou aposto); depois a idade.
+// Pessoas: "Tiago, irmão do Senhor" → Tiago; "Jônatas Macabeu" → Jônatas. Outras barras só se dividem na vírgula ou no parêntese.
+const FX_PESSOA = ['genea', 'cargos', 'apostolos', 'pais', 'reformadores'];
+const primeiro = (nome, pessoa) => { const m = (pessoa ? /^[^,(\s]+/ : /^[^,(]+/).exec(nome); const p = m && m[0].trim(); return p && p !== nome.trim() ? p : undefined; };
+const kMin = () => W / (TOTAL * 1.06);
+const anoTxt = a => a < 0 ? `${-a} a.C.` : a < 100 ? `${a} d.C.` : `${a}`;
+const dataTxt = e => { if (e.data) return e.data; const t = e.cert ? '~' : '';
+  if (e.fimEst) return `nasce ${t}${anoTxt(e.de)}; morte sem data`;   // a Bíblia não dá a idade: o fim da barra é estimado e esmaece
+  if (e.ate == null) return t + anoTxt(e.de);
+  return t + (e.de < 0 && e.ate < 0 ? `${-e.de}–${-e.ate} a.C.` : e.de < 0 ? `${anoTxt(e.de)}–${e.ate} d.C.` : `${e.de}–${e.ate}`); };
+
+// ---- preparo ----
+const ctx = document.createElement('canvas').getContext('2d');
+const larg = (t, peso) => { ctx.font = `${peso} 13px "Source Sans 3","Segoe UI",system-ui,sans-serif`; return ctx.measureText(t).width + 2; };
+// contraste WCAG: a tinta do texto sobre a barra é a que mais contrasta (branco ou quase preto)
+const lum = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0); };
+const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const tinta = c => contraste(c, '#ffffff') >= contraste(c, '#1c1e1a') ? '#fff' : '#1c1e1a';
+const legivel = c => { let x = c; for (let i = 0; i < 12 && contraste(x, '#fdfcf9') < 4.5; i++) x = '#' + [1, 3, 5].map(j => Math.round(.85 * parseInt(x.substr(j, 2), 16) + .15 * 0x1c).toString(16).padStart(2, '0')).join(''); return x; };   // texto colorido solto no papel: escurece a cor até ler bem (4,5:1)
+const mistura = (c, a) => '#' + [1, 3, 5].map(i => Math.round(a * parseInt(c.substr(i, 2), 16) + (1 - a) * parseInt('#fdfcf9'.substr(i, 2), 16)).toString(16).padStart(2, '0')).join('');   // a cor que se vê numa barra translúcida sobre o papel
+el('defs', svg).innerHTML = '<pattern id="hachLeg" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.5" height="6" fill="#7a2048" opacity=".35"/></pattern><pattern id="hach" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="#7a2048" opacity=".16"/></pattern>'
+  + '<linearGradient id="difuso" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7a2048" stop-opacity="0"/><stop stop-color="#7a2048" stop-opacity=".6"/><stop offset="1" stop-color="#7a2048" stop-opacity="0"/></linearGradient>';
+const difuso = svg.querySelector('#difuso'), picoDifuso = difuso.children[1];
+// fim estimado (morte sem data na Bíblia): a barra esmaece no último terço, um degradê por cor
+const esmaece = c => { const id = 'esm' + c.slice(1); if (!document.getElementById(id)) svg.querySelector('defs').insertAdjacentHTML('beforeend',
+  `<linearGradient id="${id}"><stop offset="0" stop-color="${c}"/><stop offset=".6" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".15"/></linearGradient>`); return `url(#${id})`; };
+const gFundo = el('g', svg), gGrade = el('g', svg, { stroke: '#8a8577', 'stroke-opacity': .22 }), gMapa = el('g', svg), gAlca = el('g', svg), gMed = el('g', svg), gEixo = el('g', svg), lIns = el('line', svg, { class: 'insere', display: 'none' });
+const rRol = el('rect', svg, { rx: 2.5, fill: '#1c1e1a', opacity: .28, 'pointer-events': 'none' });
+const fundos = EVENTOS.filter(e => e.faixa === 'eras').map(e => ({ e, r: el('rect', gFundo, { y: 0, fill: e.cor, opacity: .07 }) }));
+const rInc = el('rect', gFundo, { y: 0, fill: 'url(#hach)' });
+const rReal = el('rect', gFundo, { y: 0, opacity: .16 });
+const anosTxt = (x, y, aprox) => { let n = Math.abs(y - x) - (x * y < 0 ? 1 : 0);   // não há ano zero: de 1 a.C. a 1 d.C. é 1 ano
+  return (aprox ? '~' : '') + (n < 1 ? ((m => m === 1 ? '1 mês' : `${m} meses`)(Math.max(1, Math.round(n * 12)))) : (n = Math.round(n)) === 1 ? '1 ano' : `${n.toLocaleString('pt-BR')} anos`); };
+const medTxt = (p, q) => p.de > HOJE || q.de > HOJE ? 'duração não revelada' : anosTxt(p.de, q.de, p.cert || q.cert);   // depois de hoje o mapa não dá anos
+// duas pessoas com tempo de vida: quanto viveram juntas ou, se não se cruzaram, quanto vai da morte de uma ao nascimento da outra (pedido do autor, 12/12/2026)
+const VIVAS = ['genea', 'apostolos', 'pais', 'reformadores'], pessoa = e => VIVAS.includes(e.faixa) && e.ate != null && e.ate <= HOJE;
+const medInfo = (p, q) => { const ap = p.cert || q.cert;
+  if (!pessoa(p) || !pessoa(q)) return { x1: p.de, x2: q.de, txt: medTxt(p, q), res: s => `Distância desde ${p.nome}: ${s}` + (s.includes('não') ? '.' : ' (do início de um ao início do outro).') };
+  const ini = Math.max(p.de, q.de), fim = Math.min(p.ate, q.ate), ii = anosTxt(p.de, q.de, ap);
+  if (fim > ini) { let t = anosTxt(ini, fim, ap), obs = '';
+    // se o tempo juntos é a vida inteira de quem tem idade registrada (ex.: Jesus, 33 anos), vale a idade registrada, e as datas vão em nota
+    const toda = [p, q].find(e => e.de === ini && e.ate === fim && /^\d+ anos$/.test(e.data || ''));
+    if (toda && toda.data !== t.replace('~', '')) { obs = ` (a idade registrada de ${toda.nome}; pelas datas do mapa, ${t})`; t = toda.data; }
+    return { x1: ini, x2: fim, txt: `viveram juntos ${t} · entre os nascimentos, ${ii}`,
+    res: () => `${p.nome} e ${q.nome} viveram ao mesmo tempo por ${t}${obs}. Entre os nascimentos dos dois: ${ii}.` }; }
+  const [a, b] = p.ate <= q.de ? [p, q] : [q, p], t = anosTxt(a.ate, b.de, ap);
+  return { x1: a.ate, x2: b.de, txt: `${t} da morte de ${a.nome} ao nascimento de ${b.nome}`,
+    res: () => `Não viveram ao mesmo tempo: ${a.nome} morreu ${t} antes de ${b.nome} nascer. Entre os nascimentos dos dois: ${ii}.` }; };
+let medida = null, medindo = false;   // [marco, marco]: Ctrl+clique (ou o botão da ficha) mede o intervalo entre dois marcos   // realce do período do marco sob o mouse (ou da ficha aberta)
+let realceEv = null, ativoEv = null;
+const lHoje = el('line', gFundo, { y1: 0, stroke: '#1c1e1a', 'stroke-dasharray': '4 4', opacity: .5 });
+const PADRAO = [...FAIXAS.filter(f => f.oculta).map(f => f.id), ...(matchMedia('(max-width: 720px)').matches ? ['semana', 'genea'] : [])], CHAVE = 'mapaTemporal.ocultos';
+const ocultos = new Set((() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || PADRAO; } catch { return PADRAO; } })());
+if (!ocultos.has('cargos') && ocultos.has('genea') && !localStorage.getItem('mapaTemporal.v2')) ocultos.add('cargos'); try { localStorage.setItem('mapaTemporal.v2', 1); } catch {}
+const salva = () => { try { localStorage.setItem(CHAVE, JSON.stringify([...ocultos])); } catch {} };
+const ORDEM = 'mapaTemporal.ordem', ORIGINAL = FAIXAS.map(f => f.id);
+try { const o = JSON.parse(localStorage.getItem(ORDEM)) || []; const ix = id => { const i = o.indexOf(id); return i < 0 ? 1e3 + ORIGINAL.indexOf(id) : i; };
+  FAIXAS.sort((a, b) => ix(a.id) - ix(b.id)); } catch {}
+FAIXAS.forEach(f => {
+  f.g = el('g', gMapa); f.filhos = FAIXAS.filter(c => c.dentro === f.id); f.off = 0;
+  f.sep = el('line', f.g, { x1: 0, y1: 0, y2: 0, stroke: '#dcd9cf' });
+  f.itens = EVENTOS.filter(e => e.faixa === f.id);
+  for (const e of f.itens) {
+    e.esc = !!f.escada; e.c = e.cor || f.cor; e.d = dataTxt(e); e.wn = larg(e.nome, 600); e.curto = CURTOS[e.nome] || primeiro(e.nome, FX_PESSOA.includes(e.faixa)); e.wc = e.curto ? larg(e.curto, 600) : 1e9; e.dl = (f.dentro && /\(([^)]+)\)/.exec(f.nome)?.[1] || '') ; e.dl = e.dl ? `${e.dl} · ${e.d}` : e.d; e.wd = e.wn + larg(e.dl, 400) + 5;
+    if (['genea', 'apostolos', 'pais', 'reformadores'].includes(e.faixa) && e.ate != null && e.ate <= HOJE) {   // pessoas: a idade vai ao lado do nome; "~" = idade estimada pelas datas
+      const m = /(~?)(\d[\d.]*) anos/.exec(e.data || ''); e.dc = m ? m[1] + m[2] : '~' + (e.ate - e.de); e.dl = e.dc + ' anos';
+      if (e.fimEst) e.dc = e.dl = '';   // sem idade na Bíblia: não se mostra idade estimada
+      e.wd = e.wn + (e.dl ? larg(e.dl, 400) + 5 : 0); e.wdc = e.wn + (e.dc ? larg(e.dc, 400) + 5 : 0); }   // na linha única, a subfaixa (Dn 2, Dn 7…) vai junto à data
+    e.g = el('g', f.g, { class: 'item', tabindex: -1, role: 'button', 'aria-label': `${e.nome}, ${e.d}` }); e.g.ev = e;
+    const trac = e.cert === 'simb' || e.cert === 'segue' || e.c === CORES.roma, fraca = contraste(e.c, '#fdfcf9') < 3;   // barra clara demais ganha borda (contraste de 3:1, WCAG 1.4.11)
+    e.tc = tinta(e.cert === 'segue' ? mistura(e.c, .45) : e.c); e.g.setAttribute('aria-label', `${e.nome}, ${e.d}, ${f.nome}`);
+    e.m = e.ate == null ? el('circle', e.g, { r: 6, class: 'm', fill: e.c, stroke: fraca ? '#5c6056' : '#fff', 'stroke-width': 1.5 })
+      : el('rect', e.g, { class: 'm', rx: 4, fill: e.fimEst ? esmaece(e.c) : e.c, stroke: trac || fraca ? '#5c6056' : '#fff', 'stroke-dasharray': trac ? '4 3' : 'none', 'fill-opacity': e.cert === 'segue' ? .45 : 1 });
+    e.tk = el('line', e.g, { stroke: e.c, 'stroke-width': 2 });
+    e.alvo = el('rect', e.g, { fill: 'transparent' });
+    e.t = el('text', e.g); e.tn = el('tspan', e.t); e.td = el('tspan', e.t, { class: 'd', dx: 5 }); e.tn.textContent = e.nome; e.td.textContent = e.dl;
+  }
+  f.tx = el('text', f.g, { x: 10, y: 14, class: 'nomefaixa', fill: legivel(f.cor) }); f.tx.textContent = f.nome;
+  if (f.dentro) { f.sep.style.display = 'none'; f.tx.classList.add('sub'); }
+  else if (f.filhos.length) { f.dica = el('tspan', f.tx, { class: 'dica', dx: 8 }); f.dica.textContent = '· aproxime para ver os marcos'; }
+});
+const sem = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+const slugify = s => sem(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const evPorSlug = new Map();
+{ // validação de contrato na fronteira de dados.js + geração de slugs estáveis para links compartilháveis
+  const idsFaixa = new Set(FAIXAS.map(f => f.id)), vistosSlug = new Map();
+  EVENTOS.forEach((e, i) => {
+    e.ix = i;
+    if (!idsFaixa.has(e.faixa)) console.warn('[mapaTemporal] Evento com faixa inexistente:', e);
+    if (e.ate != null && e.ate < e.de) console.warn('[mapaTemporal] Evento com fim anterior ao início:', e);
+    const base = e.id || `${e.faixa}:${slugify(e.nome)}`;
+    const n = (vistosSlug.get(base) || 0) + 1; vistosSlug.set(base, n);
+    e.slug = n === 1 ? base : `${base}-${n}`;
+    evPorSlug.set(e.slug, e);
+  });
+}
+{ // pai e filho pela árvore (Gn 5 e 11, 1 Cr 6, Mt 1, Lc 3): no Tempo de vida, o filho fica abaixo do pai sempre que der
+  const vida = new Map(EVENTOS.filter(e => e.faixa === 'genea' && e.ate != null).map(e => [e.nome, e]));
+  const liga = (p, f) => { const a = vida.get(p), b = vida.get(f); if (a && b && !b.pai && a.de < b.de && b.de - a.de < 200) b.pai = p; };
+  ARVORE.tronco.itens.forEach((it, i, l) => { if (i) liga(l[i - 1][0], it[0]); });
+  for (const lado of ['sacerdotes', 'mateus', 'lucas']) { const r = ARVORE[lado]; r.itens.forEach((it, i) => liga(i ? r.itens[i - 1][0] : r.de, it[0])); } }
+// linha do tempo principal: junta os marcos dos temas que não estão separados nem à parte
+const LP = { id: 'linha', nome: 'Linha do tempo', off: 0, linhas: 12, dinamica: true, itens: [], g: el('g', gMapa) };
+LP.sep = el('line', LP.g, { x1: 0, y1: 0, y2: 0, stroke: '#dcd9cf' });
+LP.linhas = Array.from({ length: 8 }, () => el('line', LP.g, { x1: 0, stroke: '#c9c4b6', 'stroke-dasharray': '3 3' }));   // divisória entre os temas
+LP.titulos = new Map([...new Set(FAIXAS.map(f => f.grupo))].map(g => { const tx = el('text', LP.g, { x: 10, class: 'nomefaixa sub', fill: legivel(FAIXAS.find(f => f.grupo === g).cor) }); tx.textContent = g; return [g, tx]; }));
+LP.tx = el('text', LP.g, { x: 10, y: 14, class: 'nomefaixa', fill: '#1c1e1a' }); LP.tx.textContent = LP.nome; LP.dica = el('tspan', LP.tx, { class: 'dica', dx: 8 });
+const SEP = 'mapaTemporal.separados';
+// altura e ordem das faixas no próprio mapa (pedido do autor, 13/12/2026): a borda de baixo de cada faixa se arrasta para mais ou menos fileiras,
+// e o título se arrasta para cima ou para baixo; a ordem vai para a mesma lista da aba Assuntos. A Linha do tempo guarda antes de qual faixa ela fica
+const ALT = 'mapaTemporal.alturas', POSLP = 'mapaTemporal.linhaAntes';
+let gCargos = null;   // trechos tracejados e nomes dos cargos (rotulaCargos)
+let ajFx = (() => { try { return JSON.parse(localStorage.getItem(ALT)) || {}; } catch { return {}; } })(), lpAntes = (() => { try { return JSON.parse(localStorage.getItem(POSLP)); } catch { return null; } })();
+const salvaAlt = () => { try { localStorage.setItem(ALT, JSON.stringify(ajFx)); localStorage.setItem(POSLP, JSON.stringify(lpAntes)); } catch {} };
+let bandas = [], ajusta = null, segura = null;
+const separados = new Set((() => { try { return JSON.parse(localStorage.getItem(SEP)) || []; } catch { return []; } })());
+const EXIB = 'mapaTemporal.exibir';
+const exibir = Object.assign({ grade: false, passo: 0, barra: true, legenda: true, confortavel: false }, (() => { try { return JSON.parse(localStorage.getItem(EXIB)) || {}; } catch { return {}; } })());
+const salvaExib = () => { try { localStorage.setItem(EXIB, JSON.stringify(exibir)); } catch {} };
+const salvaSep = () => { try { localStorage.setItem(SEP, JSON.stringify([...separados])); } catch {} };
+// zoom mínimo (em vezes a vista inteira) para um marco pontual aparecer na linha principal, pela prioridade p
+const fileirasNoZoom = () => { const z = k / kMin(); return z < 1.5 ? 0 : 3 + Math.floor(8 * Math.log2(z / 1.5)); };   // fileiras com nomes: crescem um pouco a cada passo de zoom, sem salto
+const ZP = p => p >= 5 ? 1 : p === 4 ? 1.4 : p === 3 ? 2 : p === 2 ? 2.8 : 3.8;
+
+// ---- distribuição dos itens nas linhas (depende do zoom, não da posição) ----
+// mais velhos em cima, revisto (pedido do autor, 13/12/2026): a fileira de cada vida sai de uma conta feita de uma vez para todas,
+// e não mais uma a uma por ordem de nascimento. A conta junta o "cada um abaixo dos mais velhos da sua época que ainda vivem"
+// (nascidos até 80 anos antes, ou o pai) com "nenhuma barra sobre outra", e troca vidas de fileira enquanto isso diminuir as inversões.
+// Antes, quando faltava fileira abaixo dos mais velhos, a vida subia para o topo (Anrão acima de Coate, Shammai acima de Hillel).
+// Só depende dos anos e do número de fileiras, então é feita uma vez por nível de zoom e guardada; arrastar não refaz nada.
+const ORDEM_VELHOS = new Map();
+function ordemVelhos(barras, C) {
+  const chave = C + ':' + barras.map(e => e.ix).join(',');
+  if (ORDEM_VELHOS.has(chave)) return ORDEM_VELHOS.get(chave);
+  const N = barras.length, A = barras.map(e => e.de), B = barras.map(e => Math.max(e.ate, e.de + 1));
+  const velhos = barras.map(() => []), novos = barras.map(() => []), viz = barras.map(() => []);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (i === j) continue; const o = barras[i], e = barras[j];
+    if (A[i] < B[j] && A[j] < B[i]) viz[j].push(i);   // vidas que se cruzam: não podem dividir a fileira
+    if (o.de < e.de && o.ate > e.de && (e.de - o.de <= 80 || o.nome === e.pai)) { velhos[j].push(i); novos[i].push(j); } }
+  const L = new Array(N).fill(-1), fil = Array.from({ length: C }, () => []);
+  const sobre = (j, l, ex = -1) => { let c = 0; for (const i of fil[l]) if (i !== j && i !== ex && A[i] < B[j] && A[j] < B[i]) c += 20 + (Math.min(B[i], B[j]) - Math.max(A[i], A[j])) / 5; return c; };
+  const peso = (i, j) => barras[j].pai === barras[i].nome ? 3 : A[j] - A[i] <= 60 ? 2 : 1;   // pai e filho pesam mais, e quem nasceu até 60 anos antes pesa o dobro: são as inversões que mais saltam aos olhos
+  const inv = (j, l) => { let c = 0; for (const i of velhos[j]) if (L[i] > l) c += peso(i, j); for (const i of novos[j]) if (L[i] >= 0 && L[i] < l) c += peso(j, i); return c; };
+  const custo = (j, l, ex) => inv(j, l) + sobre(j, l, ex);
+  for (let j = 0; j < N; j++) { let m = 0, mv = Infinity; for (let l = 0; l < C; l++) { const v = custo(j, l); if (v < mv) { mv = v; m = l; } } L[j] = m; fil[m].push(j); }
+  const tira = (j) => fil[L[j]].splice(fil[L[j]].indexOf(j), 1);
+  for (let volta = 0; volta < 12; volta++) { let mudou = false;
+    for (let j = 0; j < N; j++) { const c0 = custo(j, L[j]); let m = L[j], mv = c0;
+      for (let l = 0; l < C; l++) if (l !== L[j]) { const v = custo(j, l); if (v < mv - 1e-9) { mv = v; m = l; } }
+      if (m !== L[j]) { tira(j); L[j] = m; fil[m].push(j); mudou = true; } }
+    for (let a = 0; a < N; a++) for (const b of viz[a].concat(velhos[a])) { if (b <= a) continue; const la = L[a], lb = L[b]; if (la === lb) continue;   // troca duas vidas da mesma época
+      const antes = custo(a, la) + custo(b, lb); L[a] = lb; L[b] = la;
+      const depois = custo(a, lb, b) + custo(b, la, a);
+      if (depois < antes - 1e-9) { fil[la].splice(fil[la].indexOf(a), 1, b); fil[lb].splice(fil[lb].indexOf(b), 1, a); mudou = true; } else { L[a] = la; L[b] = lb; } }
+    if (!mudou) break; }
+  // depois, um recozimento curto (sorteio com semente fixa, então dá sempre o mesmo desenho) para sair dos becos da troca simples
+  let sem = 7; const sorte = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  const total = () => { let c = 0; for (let j = 0; j < N; j++) c += custo(j, L[j]); return c; };
+  let atual = total(), melhor = atual, Lm = L.slice(); const PASSOS = 40 * N;
+  for (let s = 0; s < PASSOS; s++) { const T = 1.5 * (1 - s / PASSOS) + .02, j = Math.floor(sorte() * N);
+    if (sorte() < .5) { const l = Math.floor(sorte() * C); if (l === L[j]) continue; const d = 2 * (custo(j, l) - custo(j, L[j]));
+      if (d <= 0 || sorte() < Math.exp(-d / T)) { tira(j); L[j] = l; fil[l].push(j); atual += d; } }
+    else { const lista = viz[j].concat(velhos[j]); if (!lista.length) continue; const b = lista[Math.floor(sorte() * lista.length)], la = L[j], lb = L[b]; if (la === lb) continue;
+      const antes = custo(j, la) + custo(b, lb); L[j] = lb; L[b] = la; const d = 2 * (custo(j, lb, b) + custo(b, la, j) - antes);
+      if (d <= 0 || sorte() < Math.exp(-d / T)) { fil[la].splice(fil[la].indexOf(j), 1, b); fil[lb].splice(fil[lb].indexOf(b), 1, j); atual += d; } else { L[j] = la; L[b] = lb; } }
+    if (atual < melhor - 1e-9) { atual = total(); if (atual < melhor - 1e-9) { melhor = atual; Lm = L.slice(); } } }
+  L.splice(0, N, ...Lm);
+  const r = new Map(barras.map((e, j) => [e, L[j]]));
+  if (ORDEM_VELHOS.size > 60) ORDEM_VELHOS.clear(); ORDEM_VELHOS.set(chave, r); return r;
+}
+function distribui(f) {
+  const ocup = Array.from({ length: f.linhas }, () => []), livre = (l, a, b) => !ocup[l].some(o => a < o[1] && b > o[0]);
+  const reserva = ocup.map(() => []), cabe = b => b <= TOTAL * k * 1.03;
+  const acha = (a, b) => ocup.findIndex((_, l) => livre(l, a, b));
+  // faixas à parte (Tempo de vida, Atuação e reinado, Texto bíblico): abaixo de 150% ficam compactas, em até 8 fileiras e sem nomes do lado
+  // de fora; daí em diante as fileiras com nomes crescem aos poucos com o zoom (6 em 200%, 11 em 300%, 14 em 400%, 19 em 600%, 22 em 800%…; no Tempo de vida, 6 a mais),
+  // e os nomes entram onde couberem nelas (pedido do autor, 13/12/2026: antes tudo abria de uma vez em 400%). Só o zoom decide: o arrasto
+  // não muda nada. A vida que não cabe numa fileira livre vai para a que menos se sobrepõe
+  const nf0 = fileirasNoZoom(), compacto = f.junta && !nf0, mb = f.junta ? Math.min(f.linhas, Math.max(8, nf0 + (f.velhos && nf0 ? 6 : 0))) : f.linhas;   // Tempo de vida ganha fileiras um pouco mais cedo, para os mais velhos ficarem acima
+  // altura escolhida arrastando a borda da faixa: fileiras a mais ou a menos que o padrão do zoom (as de nomes também)
+  const aj = ajFx[f.id] || 0, maxL = Math.min(f.linhas, Math.max(1, mb + aj)), nf = nf0 ? Math.min(maxL, Math.max(1, nf0 + aj)) : 0; f.maxBase = mb;
+  const menor = (a, b) => { let m = 0, mv = Infinity; for (let l = 0; l < maxL; l++) { const v = ocup[l].reduce((s, o) => s + Math.max(0, Math.min(b, o[1]) - Math.max(a, o[0])), 0); if (v < mv) { mv = v; m = l; } } return m; };
+  const prio = (p, q) => (q.p || 1) - (p.p || 1) || p.de - q.de;
+  let barras = f.itens.filter(e => e.ate != null), pontos = f.itens.filter(e => e.ate == null);
+  for (const e of f.itens) e.oculto = false;
+  if (f.porCargo) {   // Atuação e reinado (pedido do autor, 13/12/2026): cada cargo nas suas linhas. No Ajustado, uma linha por cargo: os séculos
+    // cheios ganharam largura (AJUSTE), e o trecho em que dois do mesmo cargo atuam juntos fica tracejado (rotulaCargos), com os nomes num clique.
+    // No Real o tempo não estica: ali o cargo quebra a linha, e quem se sobrepõe vai para uma subfileira dentro do próprio cargo
+    const real = modo < .5; f.comuns = []; f.cargoLin = []; let base = 0;
+    for (const c of f.porCargo) { const bs = barras.filter(e => e.faixa === c.id).sort((p, q) => p.de - q.de), fim = [];
+      const max = real ? Infinity : c.id === 'profetas' ? 2 : 1;   // no Ajustado, os profetas ganham uma segunda linha (pedido do autor, 13/12/2026): muitos atuaram juntos
+      for (const e of bs) { let s = fim.findIndex(x => x <= e.de + .99); if (s < 0) s = fim.length < max ? fim.length : fim.indexOf(Math.min(...fim)); fim[s] = Math.max(fim[s] ?? -Infinity, e.ate); e.l = base + s; }   // menos de um ano em comum não quebra a linha
+      f.cargoLin.push({ c, l0: base, n: Math.max(1, fim.length) }); base += Math.max(1, fim.length); }
+    const fila = new Map(f.cargoLin.map(o => [o.c.id, o.l0]));
+    for (const e of barras) { e.a = pos(e.de) * k; e.b = Math.max(pos(e.ate) * k, e.a + 1.5); e.junto = e.fundido = null; e.la = e.a; e.lb = e.b; ocup[e.l].push([e.a, e.b]); }
+    if (!real) f.cargoLin.flatMap(({ l0, n }) => Array.from({ length: n }, (_, i) => l0 + i)).forEach(l => { const bs = barras.filter(e => e.l === l), cortes = [...new Set(bs.flatMap(e => [e.de, e.ate]))].sort((p, q) => p - q);
+      for (let i = 0; i + 1 < cortes.length; i++) { const de = cortes[i], ate = cortes[i + 1], m = bs.filter(e => e.de < ate - 1e-6 && e.ate > de + 1e-6);   // em anos: só quem atuou junto de verdade
+        if (m.length < 2 || ate - de < 1) continue; const u = f.comuns.at(-1);
+        if (u && u.l === l && u.ate === de && u.junto.length === m.length && m.every(o => u.junto.includes(o))) u.ate = ate; else f.comuns.push({ l, de, ate, junto: m }); }
+      for (const e of bs) { const outros = bs.filter(o => o !== e && o.de < e.ate && o.ate > e.de).map(o => [Math.max(o.de, e.de), Math.min(o.ate, e.ate)]).sort((p, q) => p[0] - q[0]);
+        if (!outros.length) continue; let m = [e.de, e.de], x = e.de;   // o nome vai no maior trecho que é só dele
+        for (const [p, q] of [...outros, [e.ate, e.ate]]) { if (p - x > m[1] - m[0]) m = [x, p]; x = Math.max(x, q); }
+        e.la = pos(m[0]) * k; e.lb = Math.max(e.la, pos(m[1]) * k); } });
+    { const porL = new Map(); for (const e of barras) (porL.get(e.l) || porL.set(e.l, []).get(e.l)).push(e);   // zoom afastado (pedido do autor, 13/12/2026): blocos pequenos e
+      for (const l of porL.values()) { l.sort((p, q) => p.a - q.a); let g = [], gb = 0;   // encostados na mesma linha viram um só, tracejado, como no Tempo de vida; ao aproximar se separam
+        const fecha = () => { if (g.length > 1) { const h = g[0]; h.junto = [...g]; for (const e of g.slice(1)) { e.fundido = h; e.rot = 0; e.lado = 0; }
+          h.b = gb; h.la = h.a; h.lb = h.b; h.tJ = `${h.curto || h.nome} +${g.length - 1}`; h.wJ = larg(h.tJ, 600); } g = []; };
+        for (const e of l) { const pq = e.b - e.a < 16; if (pq && g.length && e.a < gb + 3 && e.b - g[0].a < 70) { g.push(e); gb = Math.max(gb, e.b); } else { fecha(); if (pq) { g.push(e); gb = e.b; } } } fecha(); } }
+    for (const e of [...barras].sort(prio)) { if (e.fundido) continue; const w = e.lb - e.la; e.lado = 0;
+      e.rot = e.junto ? (w >= e.wJ + 10 ? 5 : 0) : w >= e.wd + 12 ? 2 : e.wdc && w >= e.wdc + 12 ? 4 : w >= e.wn + 10 ? 1 : w >= e.wc + 8 ? 3 : 0;
+      if (compacto && k <= kMin() * 1.02) { e.rot = 0; continue; }
+      if (!e.rot && e.la === e.a && e.lb === e.b) { const [r, lw] = e.junto ? [5, e.wJ] : e.curto ? [3, e.wc] : [1, e.wn];   // bloco pequeno, sem ninguém junto: o primeiro nome ao lado, se houver espaço na linha
+        for (const lado of [1, -1]) { const a = lado > 0 ? e.b + 2 : e.a - lw - 12, b = lado > 0 ? e.b + lw + 12 : e.a - 2;
+          if (a < -TOTAL * k * .02 || !cabe(b) || !livre(e.l, a, b)) continue; e.rot = r; e.lado = lado; ocup[e.l].push([a, b]); break; } } }
+    for (const e of pontos) { e.a = pos(e.de) * k; e.l = fila.get(e.faixa); e.rot = 0; e.lado = 1; ocup[e.l].push(e.sp = [e.a - 8, e.a + 8]); }
+    if (!compacto) for (const e of [...pontos].sort(prio)) { const o = ocup[e.l]; o.splice(o.indexOf(e.sp), 1);
+      const ok = [[2, e.wd], [1, e.wn]].some(([r, lw]) => [0, 1].some(esq => { const a = esq ? e.a - lw - 18 : e.a - 8, b = esq ? e.a + 8 : e.a + lw + 18;
+        if (a < -TOTAL * k * .02 || !cabe(b) || !livre(e.l, a, b)) return false; e.rot = r; e.lado = esq ? -1 : 1; o.push(e.sp = [a, b]); return true; }));
+      if (!ok) o.push(e.sp); }
+    f.usadas = base; return; }
+  if (f.dinamica) {                 // tema na linha principal: o zoom decide o que aparece
+    const z = k / kMin(), larg = e => (pos(e.ate) - pos(e.de)) * k;
+    for (const e of barras) e.oculto = e.dup || e.faixa !== 'eras' && larg(e) < 10 && (e.p || 1) < 4;
+    for (const e of pontos) e.oculto = e.dup || z < ZP(e.p || 1);
+    // ordem fixa (faixa de origem, depois data): os marcos não trocam de fileira quando o zoom muda
+    const ordem = e => f.membros.findIndex(c => c.id === e.faixa);
+    barras = barras.filter(e => !e.oculto).sort((p, q) => ordem(p) - ordem(q) || p.de - q.de);
+    pontos = pontos.filter(e => !e.oculto);
+  }
+  // cada assunto nas suas linhas (pedido do autor, 13/12/2026): na linha do tempo, cada tema ocupa fileiras só dele, e as barras que não se
+  // sobrepõem seguem na mesma fileira (as sete igrejas, os períodos de Israel…); fileira nova só quando há sobreposição de verdade
+  // mais velhos em cima (pedido do autor, 13/12/2026): no Tempo de vida, entre vidas que se sobrepõem, quem nasceu antes fica acima,
+  // sem abrir fileiras além das que as sobreposições já pedem; conta em anos, então o zoom e o arrasto não mudam a ordem
+  let capV = 0, posV = null; if (f.velhos) { const fim = []; for (const e of barras) { let l = fim.findIndex(x => x <= e.de); if (l < 0) l = fim.length; fim[l] = e.ate; } capV = Math.min(Math.max(fim.length, 20), maxL); posV = ordemVelhos(barras, compacto ? capV : Math.min(aj < 0 ? maxL : f.linhas, capV + 2)); }   // até 20 fileiras, conforme o zoom, e mais 2 para quem ficaria acima de todos os mais velhos
+  let base = 0, temaAt = null;
+  for (const e of barras) {
+    if (f.dinamica && e.faixa !== temaAt) { temaAt = e.faixa; base = ocup.reduce((m, o, i) => o.length ? i + 1 : m, 0); }
+    e.a = pos(e.de) * k; e.b = Math.max(pos(e.ate) * k, e.a + 1.5);
+    e.l = -1; e.la = null;
+    if (f.junta && f.abre && !compacto) {   // Tempo de vida não abre fileiras só para os nomes ao aproximar (escolha do autor, 13/12/2026: menos efeito túnel); Atuação e Texto bíblico abrem   // sem escada nas outras faixas (pedido do autor, 13/12/2026): períodos que não se sobrepõem seguem na mesma linha   // espalha (faixas juntas: a partir de 400%) as barras curtas para caber o nome ao lado de cada uma
+      const fim = e.b;   // o nome não sai mais da barra, então não precisa de espaço ao lado
+      e.l = ocup.findIndex((_, l) => l < nf && livre(l, e.a + .5, fim) && !reserva[l].some(o => e.a < o[1] && fim > o[0]));
+      if (e.l >= 0) reserva[e.l].push([e.a, fim]);
+    }
+    if (e.l < 0 && posV) e.l = posV.get(e);   // Tempo de vida: a fileira já saiu da conta de ordemVelhos
+    if (e.l < 0) { e.l = ocup.findIndex((_, l) => l >= base && livre(l, e.a + .5, e.b - .5)); if (e.l < 0 && base) e.l = acha(e.a + .5, e.b - .5); if (e.l < 0 || e.l >= maxL) e.l = f.junta || e.l >= maxL ? menor(e.a, e.b) : 0; }
+    ocup[e.l].push([e.a, e.b]);
+  }
+  // blocos que ficariam um em cima do outro na mesma fileira viram um só (pedido do autor, 13/12/2026): o primeiro fica com o
+  // espaço de todos, com borda tracejada; ao aproximar abrem mais fileiras e eles se separam sozinhos. Um clique mostra quem está dentro
+  for (const e of barras) { e.junto = e.fundido = null; }
+  { const porL = new Map(); for (const e of barras) if (e.l >= 0) (porL.get(e.l) || porL.set(e.l, []).get(e.l)).push(e);
+    for (const l of porL.values()) { l.sort((p, q) => p.a - q.a); let h = null;
+      for (const e of l) { if (h && e.a < h.b - 1) { (h.junto ||= [h]).push(e); e.fundido = h; e.rot = 0; e.lado = 0; h.b = Math.max(h.b, e.b); } else h = e; } } }
+  for (const e of barras) if (e.junto) { e.tJ = `${e.curto || e.nome} +${e.junto.length - 1}`; e.wJ = larg(e.tJ, 600); }
+  for (const e of [...barras].filter(e => !e.fundido).sort(prio)) {
+    const w = e.b - e.a; e.lado = 0; e.rot = e.junto ? (w >= e.wJ + 10 ? 5 : 0) : w >= e.wd + 12 ? 2 : e.wdc && w >= e.wdc + 12 ? 4 : w >= e.wn + 10 ? 1 : w >= e.wc + 8 ? 3 : 0;   // 3 = nome curto dentro da barra; 4 = nome e idade curta
+    if (compacto && k <= kMin() * 1.02) { e.rot = 0; continue; }
+    if (!e.rot && f.junta) {   // bloco pequeno demais (pedido do autor, 13/12/2026): só o primeiro nome ao lado, onde houver espaço livre na mesma fileira; o aposto e a idade entram dentro da barra com o zoom
+      const [r, lw] = e.junto ? [5, e.wJ] : e.curto ? [3, e.wc] : [1, e.wn];
+      for (const lado of [1, -1]) { const a = lado > 0 ? e.b + 2 : e.a - lw - 12, b = lado > 0 ? e.b + lw + 12 : e.a - 2;
+        if (a < -TOTAL * k * .02 || !cabe(b) || !livre(e.l, a, b)) continue; e.rot = r; e.lado = lado; ocup[e.l].push([a, b]); break; } }   // zoom todo afastado: nenhuma barra com nome nas faixas à parte (pedido do autor, 13/12/2026); ao aproximar os nomes voltam aos poucos
+    if (compacto) continue;   // visão ampla: nome só dentro da barra, quando cabe
+    // nada de nome ao lado da barra (pedido do autor, 13/12/2026): o texto fica sempre dentro; o que não cabe espera o zoom
+  }
+  const ordemP = f.dinamica ? pontos.sort((p, q) => p.de - q.de) : pontos.sort(prio);
+  for (const e of ordemP.filter(e => e.depois)) { const alvo = ordemP.find(o => o.nome === e.depois); if (!alvo) continue; ordemP.splice(ordemP.indexOf(alvo), 1); ordemP.splice(ordemP.indexOf(e), 0, alvo); }   // o outro sobe para logo antes dele, com a mesma prioridade
+  const l0de = e => { const ant = e.depois && f.itens.find(o => o.nome === e.depois && o.l >= 0); return ant ? ant.l + 1 : 0; };   // marco que vem abaixo de outro (o Apocalipse depois das cartas de João)
+  const nomeia = (e, lmax, so) => { for (const [r, lw] of [[2, e.wd], [1, e.wn]]) for (const esq of [0, 1]) {   // tenta pôr o nome ao lado do ponto
+      const a = esq ? e.a - lw - 18 : e.a - 8, b = esq ? e.a + 8 : e.a + lw + 18;
+      if (a < -TOTAL * k * .02 || !cabe(b)) continue;
+      const l = so != null ? (livre(so, a, b) ? so : -1) : ocup.findIndex((_, i) => i >= l0de(e) && i < lmax && livre(i, a, b));
+      if (l >= 0) { e.l = l; e.rot = r; e.lado = esq ? -1 : 1; ocup[l].push(e.sp = [a, b]); return true; } } return false; };
+  const ponto = e => { const l = ocup.findIndex((_, i) => i >= l0de(e) && livre(i, e.a - 8, e.a + 8)); if (l >= 0 && l < maxL && (l < 2 || ocup[l].length)) { e.l = l; e.rot = 0; e.lado = 1; ocup[l].push(e.sp = [e.a - 8, e.a + 8]); } };
+  for (const e of ordemP) { e.a = pos(e.de) * k; e.l = -1; e.rot = 0; }
+  if (f.junta) {   // faixas à parte: primeiro os pontos, como na vista ampla (nenhum some ao aproximar); depois o nome de cada um, onde couber
+    for (const e of ordemP) ponto(e);
+    if (!compacto) {
+      for (const e of ordemP) if (e.l >= 0) { const l = e.l, o = ocup[l], sp = e.sp; o.splice(o.indexOf(sp), 1);
+        if (!(l >= l0de(e) && nomeia(e, 0, l)) && !nomeia(e, nf)) { e.l = l; e.lado = 1; o.push(e.sp = sp); } }   // na mesma fileira ou numa fileira nova; se não couber, fica o ponto
+      for (const e of ordemP) if (e.l < 0) nomeia(e, nf);   // os que ficaram sem lugar ganham fileira nova, até o limite do zoom
+    }
+    for (const e of ordemP) if (e.depois && e.l >= 0 && e.l < l0de(e)) {   // o de baixo continua abaixo do outro, mesmo que o outro tenha mudado de fileira
+      const o = ocup[e.l]; o.splice(o.indexOf(e.sp), 1); e.l = -1; e.rot = 0; if (!nomeia(e, ocup.length)) ponto(e); }
+  } else for (const e of ordemP) nomeia(e, maxL);   // linha principal: por data (a prioridade já filtrou pelo zoom)
+  f.usadas = Math.max(1, ocup.reduce((m, o, i) => o.length ? i + 1 : m, 0));
+}
+
+function desenha() {
+  [LINHA, CAB, VAO] = exibir.confortavel ? [25, 20, 8] : [21, 16, 6]; document.body.classList.toggle('confortavel', !!exibir.confortavel);
+  W = svg.clientWidth; H = svg.clientHeight;
+  k = Math.max(kMin(), k);   // o teto (KMAX) vale só ao aproximar; no arrasto ele encolhia o zoom
+  const borda = 60 / k; x0 = W / k >= TOTAL + borda || k <= kMin() * 1.0001 ? (TOTAL - W / k) / 2 : Math.min(TOTAL + borda - W / k, Math.max(-borda, x0));
+  // subfaixas ligadas entram na faixa-mãe quando o zoom passa do limite delas e há marcos delas no trecho visível
+  const u1 = x0, u2 = x0 + W / k, aVista = c => c.itens.some(e => pos(e.de) <= u2 && pos(e.ate ?? e.de) >= u1);
+  const todas = FAIXAS.filter(f => !f.dentro && !ocultos.has(f.id));
+  const naLinha = todas.filter(f => !APARTE.includes(f.grupo) && !separados.has(f.grupo)), vis = todas.filter(f => !naLinha.includes(f));
+  // linha principal
+  // os temas juntos dividem as mesmas fileiras (a cor separa os temas); um tema separado sai para uma linha própria, com título.
+  // Antes cada tema tinha um bloco de fileiras com título dentro da linha, e "separar" quase não mudava nada (relato do autor, 12/12/2026).
+  const antes = new Map((LP.blocos || []).map(b => [b.grupo, b]));
+  LP.blocos = naLinha.length ? [naLinha.flatMap(f => [f, ...f.filhos.filter(c => !ocultos.has(c.id) && k >= kMin() * c.zoom)])].map(membros =>
+    ({ grupo: '', membros, itens: membros.flatMap(c => c.itens), linhas: membros.reduce((s, c) => s + c.linhas, 0), dinamica: true, off: 0, id: LP.id })) : [];
+  LP.membros = LP.blocos.flatMap(b => b.membros); LP.itens = LP.blocos.flatMap(b => b.itens);
+  EVENTOS.forEach(e => e.dup = false);
+  const vistos = new Set();         // o mesmo marco em dois temas aparece uma vez só (fica no de maior prioridade)
+  for (const e of [...LP.itens].sort((p, q) => (q.p || 1) - (p.p || 1))) { const c = `${e.nome}|${e.de}|${e.ate}`; if (vistos.has(c)) e.dup = true; else vistos.add(c); }
+  // só as fileiras com algo desenhado na tela: sem buracos de marcos que estão fora da vista
+  // janela: o marco com o nome, do lado em que está, e 24 px de folga; e, enquanto o dedo ou o mouse arrasta, os blocos só crescem: nada pula na vertical
+  const o = x0 * k - 24, lw = e => (e.rot === 2 ? e.wd : e.rot === 4 ? e.wdc : e.rot === 1 ? e.wn : e.rot === 3 ? e.wc : e.rot === 5 ? e.wJ : 0) + 18;
+  // faixas à parte (Tempo de vida, Atuação e reinado, Texto bíblico): as fileiras contam todos os dados, não só o trecho à vista,
+  // então arrastar para os lados não muda a altura nem a posição de nenhuma faixa (pedido do autor, 13/12/2026); só o zoom muda
+  const fixa = b => { const fil = [...new Set(b.itens.filter(e => !e.oculto && e.l >= 0).map(e => e.l))].sort((p, q) => p - q);
+    for (const e of b.itens) if (e.l >= 0) e.l = fil.indexOf(e.l); b.usadas = fil.length; };
+  const compacta = (b, ant) => {
+    const naTela = b.itens.filter(e => !e.oculto && e.l >= 0 && (e.ate != null ? e.b : e.a + 8) + (e.lado > 0 ? lw(e) : 0) - o > 0 && e.a - (e.lado < 0 ? lw(e) : 8) - o < W + 48);
+    let fil = [...new Set(naTela.map(e => e.l))];
+    if (dedos.size && ant?.k === k) fil = [...new Set([...fil, ...ant.fil])];
+    fil.sort((p, q) => p - q); b.fil = fil; b.k = k;
+    for (const e of b.itens) if (e.l >= 0) e.l = fil.indexOf(e.l);   // fora da janela vira -1 (fora da tela)
+    b.usadas = fil.length; };
+  if (LP.itens.length) { let off = 0; for (const b of LP.blocos) { distribui(b); fixa(b);   // linha principal também: fileiras pelos dados todos, nada pula ao arrastar
+      if (b.usadas) { b.off = off; off += b.usadas; } }
+    LP.usadas = Math.max(1, off); LP.h = CAB + LP.usadas * LINHA + VAO;
+    const n = LP.itens.filter(e => e.oculto && pos(e.de) <= u2 && pos(e.ate ?? e.de) >= u1).length;
+    LP.dica.textContent = n ? `· +${n} ${n > 1 ? 'marcos' : 'marco'} ao aproximar` : ''; } else LP.h = 0;
+  for (const f of vis) { let lin = Math.min(f.linhas, Math.max(1, f.linhas + (ajFx[f.id] || 0))); f.propria = lin; f.off = 0; f.ativos = f.filhos.filter(c => !ocultos.has(c.id) && (f.junta || k >= kMin() * c.zoom));   // só o zoom decide (pedido do autor, 13/12/2026): antes a subfaixa entrava e saía conforme o trecho à vista, e as faixas de baixo pulavam ao arrastar
+    if (f.junta) {                   // uma faixa só: as cores separam os grupos; fileira nova só quando as vidas se sobrepõem
+      f.bloco = { id: f.id, junta: true, abre: f.id !== 'genea', velhos: f.id === 'genea', itens: [f, ...f.ativos].flatMap(c => c.itens).sort((p, q) => p.de - q.de), linhas: [f, ...f.ativos].reduce((s, c) => s + c.linhas, 0), off: 0,
+        porCargo: f.id === 'cargos' ? f.ativos.filter(c => c.itens.length) : null };   // Atuação e reinado: uma linha por cargo
+      distribui(f.bloco); fixa(f.bloco); f.h = CAB + Math.max(1, f.bloco.usadas) * LINHA + VAO;
+      if (f.dica) { const z = k / kMin(); f.dica.textContent = z < 1.5 ? '· aproxime para ver os nomes' : '· aproxime para ver mais nomes'; f.dica.style.display = f.bloco.linhas > Math.max(8, fileirasNoZoom()) ? '' : 'none'; }
+      continue; }
+    for (const c of f.ativos) { c.off = lin + TIT; lin += c.linhas + TIT; set(c.tx, { y: CAB + lin * LINHA - c.linhas * LINHA - 4 }); }   // cada subfaixa ganha um título pequeno
+    f.h = CAB + lin * LINHA + VAO;
+    if (f.dica) f.dica.style.display = f.filhos.some(c => !ocultos.has(c.id) && k < kMin() * c.zoom && aVista(c)) ? '' : 'none'; }
+  const alt = LP.h + vis.reduce((s, f) => s + f.h, 0) + Math.max(12, (H - TOPO - RODA) / 2);   // folga para a última faixa subir
+  y0 = Math.max(0, Math.min(alt - (H - TOPO - RODA), y0));
+  // indicador de rolagem vertical: mostra que há faixas fora da tela
+  const vh = H - TOPO - RODA, sobra = alt - 12 > vh;
+  set(rRol, { x: W - 7, y: TOPO + y0 / alt * vh, width: 5, height: Math.max(20, vh / alt * vh), display: sobra ? '' : 'none' });
+  const colX = (r, a, b) => { const p = Math.max(-5, px(a)), q = Math.min(W + 5, px(b)); set(r, { x: p, width: Math.max(0, q - p), height: H }); };
+  fundos.forEach(o => colX(o.r, o.e.de, o.e.ate)); colX(rInc, HOJE, ARREB);
+  set(lHoje, { x1: px(HOJE), x2: px(HOJE), y2: H });
+  if (realceEv) { const a = px(realceEv.de), b = px(realceEv.ate ?? realceEv.de); set(rReal, { x: Math.min(a, b - 1.5) - (b - a < 3 ? 1 : 0), width: Math.max(3, b - a), height: H, fill: realceEv.c, display: '' }); }
+  else rReal.setAttribute('display', 'none');
+  gMed.replaceChildren();
+  if (medida) { const [p, q] = medida, mi = medInfo(p, q), a = px(mi.x1), b = px(mi.x2), y = H - RODA - 20, l = Math.min(a, b), r = Math.max(a, b);
+    for (const x of [a, b]) el('line', gMed, { x1: x, x2: x, y1: TOPO, y2: H, class: 'medv' });
+    el('line', gMed, { x1: l, x2: r, y1: y, y2: y, class: 'medh' });
+    const txt = mi.txt;
+    const t = el('text', gMed, { x: Math.min(W - 60, Math.max(60, (Math.max(0, l) + Math.min(W, r)) / 2)), y: y - 5, class: 'medt', 'text-anchor': 'middle' });
+    t.textContent = pessoa(p) && pessoa(q) ? `${p.nome} e ${q.nome}: ${txt}` : `${p.nome} → ${q.nome}: ${txt}`; let bb = t.getBBox();
+    const dx = Math.max(0, 12 - bb.x) - Math.max(0, bb.x + bb.width - W + 12); if (dx) { t.setAttribute('x', +t.getAttribute('x') + dx); bb = t.getBBox(); }
+    gMed.insertBefore(el('rect', gMed, { x: bb.x - 8, y: bb.y - 3, width: bb.width + 16, height: bb.height + 6, rx: 6, class: 'medf' }), t); }
+  FAIXAS.forEach(f => { f.g.style.display = 'none'; f.sep.style.display = f.dentro ? 'none' : ''; f.tx.style.display = ''; }); if (gCargos) gCargos.style.display = 'none';
+  let y = TOPO - y0 + 6; bandas = [];
+  LP.g.style.display = LP.h ? '' : 'none';
+  const desenhaLP = () => { if (!LP.h) return; LP.y = y + y0 - TOPO; set(LP.g, { transform: `translate(0 ${y})` }); set(LP.sep, { x2: W });
+    for (const c of LP.membros) { c.g.style.display = ''; c.y = LP.y; c.off = 0; set(c.g, { transform: `translate(0 ${y})` }); c.sep.style.display = c.tx.style.display = 'none'; }
+    for (const b of LP.blocos) { b.membros.forEach(c => c.off = b.off);
+      for (const e of b.itens) if (b.usadas && (e.l >= 0 || e.ate == null)) desenhaItem(e, b, LP.h); else e.g.style.display = 'none'; }
+    const usados = LP.blocos.filter(b => b.usadas);
+    LP.linhas.forEach((l, i) => { const b = usados[i]; set(l, b && i ? { x2: W, y1: CAB + (b.off - TIT) * LINHA - 2, y2: CAB + (b.off - TIT) * LINHA - 2, display: '' } : { display: 'none' }); });
+    for (const [g, tx] of LP.titulos) { const b = usados.find(b => b.grupo === g); tx.style.display = b ? '' : 'none'; if (b) set(tx, { y: CAB + b.off * LINHA - 4 }); }
+    bandas.push({ f: LP, y, h: LP.h, gs: [LP.g, ...LP.membros.map(c => c.g)], bloco: LP.blocos[0] }); y += LP.h; };
+  const iA = FAIXAS.findIndex(f => f.id === lpAntes), iLP = lpAntes == null ? 0 : lpAntes === '' ? vis.length : (i => i < 0 ? vis.length : i)(vis.findIndex(f => FAIXAS.indexOf(f) >= iA));
+  for (let i = 0; i <= vis.length; i++) { if (i === iLP) desenhaLP(); const f = vis[i]; if (!f) break;
+    bandas.push({ f, y, h: f.h, gs: [f, ...f.ativos].map(c => c.g), bloco: f.junta ? f.bloco : null });
+    if (f.junta) { for (const c of [f, ...f.ativos]) { c.g.style.display = ''; c.y = y + y0 - TOPO; c.off = 0; set(c.g, { transform: `translate(0 ${y})` }); if (c !== f) c.tx.style.display = 'none'; }
+      for (const e of f.bloco.itens) desenhaItem(e, f.bloco, f.h); if (f.id === 'genea') rotulaGrupos(f); if (f.bloco.porCargo) rotulaCargos(f, y); set(f.sep, { x2: W }); y += f.h; continue; }
+    for (const c of [f, ...f.ativos]) {
+      c.g.style.display = ''; c.y = y + y0 - TOPO; set(c.g, { transform: `translate(0 ${y})` }); distribui(c);
+      for (const e of c.itens) desenhaItem(e, c, f.h);
+    }
+    set(f.sep, { x2: W });
+    y += f.h;
+  }
+  gAlca.replaceChildren();   // alça no meio da borda de baixo de cada faixa (no computador a borda inteira serve)
+  if (ajusta?.tipo !== 'ordem') for (const b of bandas) { const yb = b.y + b.h, pw = GROSSO ? 44 : 32, ph = GROSSO ? 6 : 4; if (yb < TOPO + 4 || yb > H - RODA - 2) continue;
+    el('rect', gAlca, { x: W / 2 - pw / 2, y: yb - ph / 2, width: pw, height: ph, rx: ph / 2, class: 'puxa' + (ajusta?.f === b.f ? ' ativa' : '') }); }
+  desenhaEixo(); trilha(); guardaVista(); legenda(); { const a0 = anoEm(x0), a1 = anoEm(x0 + W / k); const pc = Math.round(k / kMin() * 100) + '%', anos = a1 <= HOJE && a1 - a0 < 1000 && `~${Math.round(a1 - a0)} anos`;   // no celular o topo fica como estava: um valor só
+    $('#zpct').textContent = anos ? (matchMedia('(max-width: 720px)').matches ? anos : `${pc} · ${anos}`) : pc; }
+}
+// Tempo de vida: o nome de cada grupo (época ou assunto) fica à vista no próprio mapa, na linha do título, na cor do grupo, e acompanha o
+// arraste; uma linha fina marca onde cada grupo começa (pedido do autor, 13/12/2026: só pela legenda de cores era difícil entender)
+const NOMES_GRUPO = { 'Pré-diluvianos (Adão a Noé)': 'Pré-diluvianos', 'De Noé a Abraão': 'Noé a Abraão', 'Patriarcas (Abraão a José)': 'Patriarcas',
+  'Do Egito aos juízes (Moisés a Samuel)': 'Egito e juízes', 'Reino (Saul ao exílio)': 'Reino', 'Exílio e retorno': 'Exílio', 'Época do Novo Testamento': 'Novo Testamento' };
+const LONGOS_GRUPO = { 'Época do Novo Testamento': 'Novo Testamento e apóstolos', apostolos: 'Novo Testamento e apóstolos', pais: 'Pais da Igreja e Idade Média', reformadores: 'Precursores, Reforma e avivamentos' };
+const CURTOS_GRUPO = { apostolos: 'Novo Testamento', pais: 'Idade Média', reformadores: 'Reforma' };
+// Atuação e reinado: o nome de cada cargo no começo da sua linha, e o trecho em que dois do mesmo cargo atuam juntos tracejado (pedido do autor, 13/12/2026)
+const NOME_CARGO = { juizes: ['Josué e os juízes', 'Juízes'], reisjuda: ['Reis do reino unido e de Judá', 'Judá'], reisisr: ['Reis de Israel (norte)', 'Israel'], sacerdotes: ['Sumos sacerdotes', 'Sacerdotes'], profetas: ['Profetas', 'Profetas'] };
+function rotulaCargos(f, y) {
+  if (!gCargos) gCargos = el('g', gMapa, { class: 'cargos' }); gMapa.append(gCargos); gCargos.replaceChildren(); gCargos.style.display = ''; set(gCargos, { transform: `translate(0 ${y})` });
+  const bl = f.bloco, off = x0 * k, lista = (ms, e2) => ms.length < 3 ? ms.join(e2) : ms.slice(0, -1).join(', ') + e2 + ms.at(-1);
+  for (const s of bl.comuns) { const a = pos(s.de) * k - off, b = pos(s.ate) * k - off; if (b < -10 || a > W + 10 || b - a < 1.5 || s.junto.some(o => o.junto || o.fundido)) continue;
+    const yy = CAB + s.l * LINHA, va = Math.max(-10, a), w = Math.min(W + 10, b) - va, nomes = s.junto.map(o => o.curto || o.nome);
+    const ev = { nome: lista(nomes, ' e '), de: s.de, ate: s.ate, c: s.junto[0].c, junto: s.junto, comum: true, faixa: s.junto[0].faixa, l: s.l, d: `${anoTxt(Math.round(s.de))}–${anoTxt(Math.round(s.ate))}` }; ev.dl = ev.d;
+    const g = el('g', gCargos, { class: 'item comum', tabindex: -1, role: 'button', 'aria-label': `${ev.nome}: ao mesmo tempo, ${ev.d}` }); g.ev = ev; ev.g = g;
+    el('rect', g, { x: va, y: yy, width: Math.max(0, w), height: LINHA - 4, rx: 3, class: 'comum' });
+    const t = [ev.nome, nomes.length === 2 ? nomes.join('/') : '', `${nomes.length} juntos`].find(t => t && larg(t, 600) + 10 <= w);
+    if (t && k > kMin() * 1.02) { const tx = el('text', g, { x: va + w / 2, y: yy + (LINHA - 4) / 2 + 4.5, 'text-anchor': 'middle', class: 'fora' }); tx.textContent = t; } }
+  bl.cargoLin.forEach(({ c, l0: l }, i) => {   // nome do cargo: logo antes do primeiro bloco à vista; se não couber, por cima, na beira esquerda
+    if (i) el('line', gCargos, { x1: 0, x2: W, y1: CAB + l * LINHA - 2, y2: CAB + l * LINHA - 2, class: 'cargosep' });   // fio entre um cargo e outro
+    const ini = Math.min(...bl.itens.filter(e => e.faixa === c.id && e.l >= 0).map(e => (e.ate != null ? e.b : e.a + 8) - off > 0 ? e.a - off : Infinity)), yy = CAB + l * LINHA;
+    if (ini === Infinity) return; const [lg, ct] = NOME_CARGO[c.id] || [c.nome, c.nome], t = [lg, ct].find(t => ini - larg(t, 700) * .9 - 10 >= 4);
+    const txt = t || ct, w = larg(txt, 700) * .9, x = t ? ini - w - 8 : 4;
+    if (!t) el('rect', gCargos, { x: x - 3, y: yy + 1, width: w + 6, height: LINHA - 6, rx: 3, class: 'cargofundo' });
+    const tx = el('text', gCargos, { x, y: yy + (LINHA - 4) / 2 + 4, class: 'nomecargo', fill: legivel(c.cor) }); tx.textContent = txt; }); }
+function rotulaGrupos(f) {
+  if (!f.gGr) { f.gGr = el('g', f.g, { class: 'grupos' }); f.sep.after(f.gGr); } f.gGr.replaceChildren();
+  const off = x0 * k, gr = new Map();
+  for (const e of f.bloco.itens) { if (e.oculto || e.l < 0 || e.ate == null || e.nome === 'Jesus') continue;
+    const c = gr.get(e.c) || gr.set(e.c, { a: Infinity, b: -Infinity, n: 0, longo: e.fase ? LONGOS_GRUPO[e.fase] || e.fase : LONGOS_GRUPO[e.faixa], curto: e.fase ? NOMES_GRUPO[e.fase] || e.fase : CURTOS_GRUPO[e.faixa], cor: e.c }).get(e.c);
+    c.a = Math.min(c.a, e.a - off); c.b = Math.max(c.b, e.b - off); c.n++; }
+  const lista = [...gr.values()].filter(c => c.b > 0 && c.a < W).sort((p, q) => p.a - q.a);
+  let x = 10 + larg(f.nome, 700) + (f.dica && f.dica.style.display !== 'none' && f.dica.textContent ? larg(f.dica.textContent, 400) * .95 + 8 : 0) + 14;
+  lista.forEach((c, i) => {
+    if (i && c.a > 2 && c.a < W - 2) el('line', f.gGr, { x1: c.a, x2: c.a, y1: 3, y2: f.h - 2, stroke: c.cor, 'stroke-opacity': .5, 'stroke-dasharray': '3 3' });
+    for (const t of [c.longo, c.curto]) { const w = larg(t, 600) * .9, px0 = Math.max(c.a + 4, x), fim = Math.min(c.b, W - 8);
+      if (px0 + w > fim) continue;
+      const tx = el('text', f.gGr, { x: px0, y: 13.5, class: 'nomegrupo', fill: legivel(c.cor) }); tx.textContent = t; x = px0 + w + 14; break; } }); }
+function desenhaItem(e, f, h) {
+  const off = x0 * k, a = e.a - off, b = e.ate != null ? e.b - off : a, y = CAB + (f.off + Math.max(0, e.l)) * LINHA, lw = e.rot === 2 ? e.wd : e.rot === 4 ? e.wdc : e.rot === 3 ? e.wc : e.rot === 5 ? e.wJ : e.wn;
+  const mostra = !e.oculto && !e.fundido && b > -320 && a < W + 320;
+  e.g.style.display = mostra ? '' : 'none'; if (!mostra) return;
+  let tx, ancora = 'start', dentro = false;
+  if (e.ate != null) {
+    const va = Math.max(-10, a), w = Math.max(0, Math.min(W + 10, b) - va);
+    set(e.m, { x: va, y, width: w, height: LINHA - 4 }); e.tk.style.display = 'none'; e.m.classList.toggle('junto', !!e.junto);
+    const ex = Math.max(0, ALVO - w) / 2;
+    set(e.alvo, { x: va - ex - (e.lado < 0 && e.rot ? lw + 8 : 0), y: y - 2, height: LINHA, width: w + 2 * ex + (e.lado && e.rot ? lw + 8 : 0) });
+    if (e.lado) { tx = e.lado > 0 ? b + 6 : a - 6; ancora = e.lado > 0 ? 'start' : 'end'; }
+    else { const la = e.la != null ? e.la - off : a, lb = e.la != null ? e.lb - off : b; dentro = true; ancora = 'middle'; tx = Math.max(la + lw / 2 + 5, Math.min(lb - lw / 2 - 5, (Math.max(6, la) + Math.min(W - 6, lb)) / 2)); }
+  } else {
+    const sem = e.l < 0; e.m.style.display = sem ? 'none' : ''; e.tk.style.display = sem ? '' : 'none';
+    set(e.m, { cx: a, cy: y + (LINHA - 4) / 2 }); set(e.tk, { x1: a, x2: a, y1: h - VAO, y2: h - 1 });
+    tx = e.lado < 0 ? a - 11 : a + 11; ancora = e.lado < 0 ? 'end' : 'start';
+    set(e.alvo, sem ? { x: a - ALVO / 2, y: h - VAO / 2 - ALVO / 2, width: ALVO, height: ALVO } : { x: e.lado < 0 ? a - lw - 14 : a - 12, y: y - 2, width: lw + 26, height: LINHA });
+  }
+  e.tn.textContent = e.rot === 3 ? e.curto : e.rot === 5 ? e.tJ : e.nome;
+  e.t.style.display = e.rot ? '' : 'none'; e.td.style.display = e.rot === 2 || e.rot === 4 ? '' : 'none'; e.td.textContent = e.rot === 4 ? e.dc : e.dl;
+  set(e.t, { x: tx, y: y + (LINHA - 4) / 2 + 4.5, 'text-anchor': ancora, fill: dentro ? e.tc : '#1c1e1a', class: dentro ? '' : 'fora' });
+}
+// ---- exportar: a mesma área, o mesmo zoom e as mesmas faixas da tela, em alta resolução, sem os controles por cima ----
+let baixar = null; try { window.claude?.use?.('downloads')?.then(d => { baixar = d; }, () => {}); } catch {}
+async function exporta(fmt, msg) {
+  msg.textContent = 'Preparando…';
+  try {
+    const w = svg.clientWidth, h = svg.clientHeight, esc = Math.max(2, Math.min(Math.max(3, Math.ceil(3600 / w)), Math.floor(12000 / w), Math.floor(12000 / h)));
+    const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', w); c.setAttribute('height', h); c.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    c.removeAttribute('class'); c.querySelectorAll('[tabindex]').forEach(n => n.removeAttribute('tabindex')); c.querySelectorAll('.puxa, .insere').forEach(n => n.remove());
+    const cs = getComputedStyle(svg), css = [...document.styleSheets].flatMap(f => { try { return [...f.cssRules].map(x => x.cssText); } catch { return []; } }).join('\n');
+    c.setAttribute('style', `font-family:${cs.fontFamily};font-size:${cs.fontSize};color:${cs.color}`);
+    const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = css;
+    const fundo = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [a, v] of [['width', w], ['height', h], ['fill', '#fdfcf9']]) fundo.setAttribute(a, v);
+    c.prepend(st, fundo);
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c)); await img.decode();
+    const cv = document.createElement('canvas'); cv.width = w * esc; cv.height = h * esc; const cx = cv.getContext('2d');
+    cx.fillStyle = '#fdfcf9'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = fmt === 'pdf' ? pdfDe(cv) : await new Promise((ok, erro) => cv.toBlob(b => b ? ok(b) : erro(new Error('canvas')), 'image/png'));
+    const a0 = Math.round(anoEm(x0)), a1 = Math.round(anoEm(x0 + w / k)), ano = a => a < 0 ? `${-a}aC` : `${a}dC`;
+    const nome = `linha-do-tempo_${ano(a0)}-${ano(a1)}.${fmt}`;
+    if (baixar) await baixar.save({ filename: nome, data: blob });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    msg.textContent = `Pronto: ${cv.width} × ${cv.height} px.`;
+  } catch (e) { msg.textContent = e?.code === 'declined' ? 'Exportação cancelada.' : 'Não deu para exportar aqui. Tente de novo ou abra o mapa no navegador do computador.'; }
+}
+// PDF de uma página com a imagem em JPEG, sem biblioteca: largura de uma folha A4 deitada, altura na proporção da tela
+function pdfDe(cv) {
+  const bin = atob(cv.toDataURL('image/jpeg', .92).split(',')[1]), jpg = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+  const pw = 842, ph = Math.round(842 * cv.height / cv.width), cont = `q ${pw} 0 0 ${ph} 0 0 cm /Im Do Q`;
+  const partes = [], ofs = []; let n = 0; const enc = new TextEncoder(), poe = x => { const b = typeof x === 'string' ? enc.encode(x) : x; partes.push(b); n += b.length; };
+  poe('%PDF-1.4\n');
+  const obj = (i, corpo, bytes) => { ofs[i] = n; poe(`${i} 0 obj\n${corpo}`); if (bytes) { poe(bytes); poe('\nendstream'); } poe('\nendobj\n'); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>'); obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg);
+  obj(5, `<< /Length ${cont.length} >>\nstream\n`, enc.encode(cont));
+  const xref = n; poe(`xref\n0 6\n0000000000 65535 f \n${ofs.slice(1).map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(partes, { type: 'application/pdf' });
+}
+function desenhaEixo() {
+  gEixo.replaceChildren(); gGrade.replaceChildren();
+  el('rect', gEixo, { width: W, height: TOPO, fill: '#fdfcf9' }); el('line', gEixo, { x2: W, y1: EIXO, y2: EIXO, stroke: '#1c1e1a', opacity: .5 });
+  // minimapa: as eras na largura da tela e um retângulo com o trecho visível
+  const mx = u => 4 + u / TOTAL * (W - 8);
+  for (const { e } of fundos) { const a = mx(pos(e.de)), b = mx(pos(e.ate)), r = el('rect', gEixo, { x: a, y: EIXO + 3, width: Math.max(1, b - a - 1), height: MINI - 6, rx: 2, fill: e.cor });
+    if (b - a > larg(e.nome, 600) * .8 + 6) { const t = el('text', gEixo, { x: (a + b) / 2, y: EIXO + MINI - 6, class: 'minitxt', 'text-anchor': 'middle', fill: tinta(e.cor) }); t.textContent = e.nome; } }
+  const ja = Math.max(4, mx(x0)), jb = Math.min(W - 4, mx(x0 + W / k));
+  if (jb - ja < W - 12) {
+    if (ja > 4) el('rect', gEixo, { x: 4, y: EIXO + 3, width: ja - 4, height: MINI - 6, fill: '#fdfcf9', 'fill-opacity': .52, 'pointer-events': 'none' });
+    if (jb < W - 4) el('rect', gEixo, { x: jb, y: EIXO + 3, width: W - 4 - jb, height: MINI - 6, fill: '#fdfcf9', 'fill-opacity': .52, 'pointer-events': 'none' });
+  }
+  el('rect', gEixo, { x: ja, y: EIXO + 1, width: Math.max(6, jb - ja), height: MINI - 2, rx: 3, fill: '#fff', 'fill-opacity': .24, stroke: '#1c1e1a', 'stroke-width': 1.8 });
+  el('line', gEixo, { x2: W, y1: TOPO, y2: TOPO, stroke: '#dcd9cf' });
+  // a mesma régua embaixo, logo acima da legenda, para ler o ano sem subir os olhos
+  const yR = H - RODA; el('rect', gEixo, { y: yR, width: W, height: RODA, fill: '#fdfcf9' }); el('line', gEixo, { x2: W, y1: yR, y2: yR, stroke: '#1c1e1a', opacity: .5 });
+  // folga do ~6000: mancha difusa no eixo, sem começo nem fim marcados
+  const g1 = px(Math.max(HOJE, VOLTA - FOLGA)), g2 = px(VOLTA + FOLGA), f1 = Math.max(-5, g1), f2 = Math.min(W + 5, g2);
+  set(difuso, { x1: g1, x2: g2 }); set(picoDifuso, { offset: (px(VOLTA) - g1) / Math.max(1, g2 - g1) });
+  if (f2 > f1) for (const y of [EIXO - 9, H - RODA]) el('rect', gEixo, { x: f1, y, width: f2 - f1, height: 9, fill: 'url(#difuso)' });
+  larg('', 700);
+  const pas = exibir.passo, mul = { 1: 5, 5: 10, 10: 50, 50: 100, 100: 500 }[pas], cen = Math.max(CRIACAO, Math.min(HOJE - (mul || 0), anoEm(x0 + W / 2 / k))),
+    gradeOk = exibir.grade && pas && px(cen + mul) - px(cen) >= 40;   // a grade escolhida só quando as linhas fortes ficam a 40 px ou mais; senão, a do eixo
+  const usados = [], poe = (ano, txt, forte) => {
+    const x = px(ano); if (x < -40 || x > W + 40) return; const w = ctx.measureText(txt).width + 14;
+    if (usados.some(u => Math.abs(u[0] - x) < (u[1] + w) / 2)) return; usados.push([x, w]); if (exibir.grade && !gradeOk) el('line', gGrade, { x1: x, x2: x, y1: TOPO, y2: H });
+    el('line', gEixo, { x1: x, x2: x, y1: EIXO - 7, y2: EIXO, stroke: '#1c1e1a' }); el('line', gEixo, { x1: x, x2: x, y1: yR, y2: yR + 5, stroke: '#1c1e1a' });
+    for (const y of [20, yR + 17]) { const t = el('text', gEixo, { x: Math.min(W - w / 2 + 7, Math.max(w / 2 - 7, x)), y, class: 'eixo', 'text-anchor': 'middle' }); t.textContent = txt; if (forte) t.style.cssText = 'font-weight:700;fill:#1c1e1a'; }
+  };
+  poe(VOLTA, '~6000', 1); poe(HOJE, 'hoje', 1); poe(CRIACAO, 'Criação', 1); poe(MIL, '~7000', 1); poe(T, 'acordo', 1); poe(T + 3.5, '3,5 anos', 1);
+  for (let i = 1; i < 7; i++) poe(T + i, i > 1 ? `${i} anos` : '1 ano');
+  // depois de hoje não há anos no eixo
+  const a = Math.max(CRIACAO, anoEm(x0)), b = Math.min(HOJE, anoEm(x0 + W / k));
+  if (gradeOk) {   // grade a cada N anos, até hoje; a grandeza seguinte em destaque e com o ano no eixo (só com espaço: 5 px entre as finas, 14 entre as fortes)
+    const n = exibir.passo, m = { 1: 5, 5: 10, 10: 50, 50: 100, 100: 500 }[n];
+    for (const [p, forte] of [[m, 1], [n, 0]]) { let ult = -9;   // as fortes primeiro: o ano delas tem a vez no eixo
+      for (let ano = Math.ceil(a / p) * p; ano <= b; ano += p) { if (!forte && ano % m === 0) continue; const x = px(ano); if (x - ult < (forte ? 40 : 6)) continue; ult = x;   // apertadas demais viram listras: somem
+        el('line', gGrade, forte ? { x1: x, x2: x, y1: TOPO, y2: H, class: 'forte' } : { x1: x, x2: x, y1: TOPO, y2: H });
+        if (forte && x > 30 && x < W - 30 && px(ano + m) - x >= 70) poe(ano || 1, anoTxt(ano || 1)); } } }   // o ano só quando cabem todos
+  const ok = p => { for (let n = Math.ceil(a / p) * p; n + p <= b; n += p) if (px(n + p) - px(n) < 70) return false; return true; };
+  const passo = [1000, 500, 100, 50, 10, 5, 1].reverse().find(ok) || 1000;
+  if (b > a) for (let n = Math.ceil(a / passo) * passo; n <= b; n += passo) poe(n || 1, anoTxt(n || 1));
+}
+
+// ---- movimento ----
+const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let quadro = 0, anim = 0;
+const pede = () => quadro ||= requestAnimationFrame(() => { quadro = 0; desenha(); });
+function anima(fn) {   // fn(1) roda uma vez no último quadro
+  const eu = ++anim, t0 = performance.now(), dur = calmo ? 1 : 650;
+  (function passo() { if (eu !== anim) return; const t = Math.min(1, (performance.now() - t0) / dur); fn(t < 1 ? 1 - (1 - t) ** 3 : 1); desenha(); if (t < 1) requestAnimationFrame(passo); })(); }
+function para() { anim++; if (dica) { dica = false; rodape(modoAlvo); } if (modo !== modoAlvo) { const ano = anoEm(x0 + W / 2 / k); modo = modoAlvo; x0 = pos(ano) - W / 2 / k; } }
+const KMAX = () => { const c = Math.min(FIM - 15, Math.max(CRIACAO + 15, anoEm(x0 + W / 2 / k)));   // limite: 30 anos na tela (ou 2000%, se aproximar mais)
+  return Math.max(kMin() * 20, W / (pos(c + 15) - pos(c - 15))); };
+// arrastar para os lados só desloca a janela (pedido do autor, 13/12/2026): o zoom e as fileiras não mudam, para nada pular na vertical.
+// Na escala ajustada cada era tem uma escala própria, então a contagem de anos no topo muda ao passar de uma era para outra; na escala real, não.
+const vAnos = () => anoEm(x0 + W / k) - anoEm(x0);
+function desloca(du) { x0 += du; }
+function zoom(f, cx = W / 2) { para(); const u = x0 + cx / k; k = Math.min(KMAX(), Math.max(kMin(), k * f)); x0 = u - cx / k; pede(); }
+function mudaModo(m) { const ano = anoEm(x0 + W / 2 / k), m0 = modo;
+  document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m));
+  rodape(m); modoAlvo = m; anima(t => { modo = m0 + (m - m0) * t; x0 = pos(ano) - W / 2 / k; if (t === 1) marca(); }); }
+let modoAlvo = 1;
+function vaiPara(a, b, id, depois, teto) { para(); const f = id && FAIXAS.find(f => f.id === id), yFixo = y0;
+  if (f) { const doGrupo = FAIXAS.filter(x => x.grupo === f.grupo);
+    if (doGrupo.every(x => ocultos.has(x.id))) doGrupo.forEach(x => ocultos.delete(x.id)); else { ocultos.delete(f.id); if (f.dentro) ocultos.delete(f.dentro); } }
+  const mae = f && (FAIXAS.find(x => x.id === f.dentro) || f);   // subfaixa: mira as linhas dela dentro da faixa-mãe
+  const alvo = () => f ? mae.y + (f.dentro ? CAB + f.off * LINHA - 18 : 0) - 4 : yFixo;   // sem faixa: mantém a altura
+  sincroniza(); salva();
+  desenha(); const k0 = k, c0 = x0 + W / 2 / k, v0 = y0, u1 = pos(a), u2 = pos(b), k1 = Math.min(teto ?? KMAX(), Math.max(kMin(), W * .84 / (u2 - u1)));
+  anima(t => { k = k0 * (k1 / k0) ** t; x0 = c0 + ((u1 + u2) / 2 - c0) * t - W / 2 / k; if (t === 1) desenha();   // a altura das faixas muda com o zoom: mira na disposição final
+    y0 = v0 + (alvo() - v0) * t; if (t === 1) depois ? depois() : marca(); }); }
+// ---- trilha ("onde você está") e vista no endereço da página ----
+const ROMANO = n => [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]
+  .reduce((s, [v, r]) => { while (n >= v) { s += r; n -= v; } return s; }, '');
+const ERAS = EVENTOS.filter(e => e.faixa === 'eras');
+let trilhaChave = '';
+function trilha() {
+  const c = anoEm(x0 + W / 2 / k), vao = anoEm(x0 + W / k) - anoEm(x0), passos = [['Tudo', () => $('#tudo').click()]];
+  if (k > kMin() * 1.3) {
+    const era = ERAS.find(e => c >= e.de && c < e.ate) || ERAS.reduce((m, e) => Math.abs(e.de - c) < Math.abs(m.de - c) ? e : m);
+    passos.push([era.nome, () => vaiPara(era.de, era.ate, null)]);
+    if (c <= HOJE && vao < 500) {     // século só no passado: depois de hoje o mapa não mostra anos
+      const ac = c < 1, n = ac ? Math.floor(-c / 100) + 1 : Math.floor((c - 1) / 100) + 1, ini = ac ? -n * 100 : (n - 1) * 100 + 1;
+      passos.push([`séc. ${ROMANO(n)}${ac ? ' a.C.' : ''}`, () => vaiPara(ini, ini + 99, null)]);
+    }
+  }
+  const chave = passos.map(p => p[0]).join('|'); if (chave === trilhaChave) return; trilhaChave = chave;
+  $('#trilha').replaceChildren(...passos.flatMap(([n, fn], i) => { const ult = i === passos.length - 1;
+    const b = document.createElement(ult ? 'b' : 'button'); b.textContent = n; if (!ult) b.onclick = fn; else b.setAttribute('aria-current', 'location');
+    if (!i) return [b]; const s = document.createElement('span'); s.textContent = '›'; s.setAttribute('aria-hidden', 'true'); return [s, b]; }));
+}
+// a posição vai no endereço sem anos: centro em fração do mapa, zoom relativo, altura, modo e ficha aberta (slug estável com fallback numérico)
+let restaurando = false, tHash = 0;
+const hashAgora = () => `#c=${((x0 + W / 2 / k) / TOTAL).toFixed(5)}&z=${(k / kMin()).toFixed(3)}&y=${Math.round(y0)}&m=${modoAlvo}` + (ativoEv ? `&f=${encodeURIComponent(ativoEv.slug)}` : '');
+function marca() { if (!restaurando && location.hash !== hashAgora()) history.pushState(null, '', hashAgora()); }   // entrada nova no histórico
+const guardaVista = () => { clearTimeout(tHash); tHash = setTimeout(() => { if (!restaurando) history.replaceState(null, '', hashAgora()); }, 300); };
+function aplica(animar) {
+  const h = Object.fromEntries(new URLSearchParams(location.hash.slice(1))); if (!('c' in h)) return false;
+  restaurando = true; const m = +h.m === 0 ? 0 : 1;
+  if (m !== modoAlvo) { modo = modoAlvo = m; rodape(m); document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === m)); }
+  const ev = h.f != null ? (evPorSlug.get(h.f) || (/^\d+$/.test(h.f) ? EVENTOS[+h.f] : null)) : null;
+  if (ev) { ocultos.delete(ev.faixa); const fx = FAIXAS.find(x => x.id === ev.faixa); if (fx?.dentro) ocultos.delete(fx.dentro); sincroniza(); }
+  const k1 = Math.max(kMin(), (+h.z || 1) * kMin()), c1 = (+h.c || .5) * TOTAL, y1 = +h.y || 0;
+  const fim = () => { restaurando = false; if (ev) { restaurando = true; abre(ev); restaurando = false; } else if (ativoEv) { restaurando = true; fecha(); restaurando = false; } };
+  if (!animar) { k = k1; x0 = c1 - W / 2 / k1; y0 = y1; desenha(); fim(); return true; }
+  para(); const k0 = k, c0 = x0 + W / 2 / k, v0 = y0;
+  anima(t => { k = k0 * (k1 / k0) ** t; x0 = c0 + (c1 - c0) * t - W / 2 / k; y0 = v0 + (y1 - v0) * t; if (t === 1) fim(); });
+  return true;
+}
+addEventListener('popstate', () => aplica(true));
+// legenda das cores: o que cada cor quer dizer no que está desenhado agora
+let legChave = '';
+function legenda() {
+  $('#legenda').classList.toggle('oculta', !exibir.legenda); if (!exibir.legenda) return;
+  const cores = new Map(); let estrela = false;
+  for (const e of EVENTOS) { if (e.g.style.display === 'none' || e.g.parentNode.style.display === 'none') continue;
+    if (e.nome.includes('★')) estrela = true;
+    if (e.fase || ['apostolos', 'pais', 'reformadores'].includes(e.faixa)) continue;   // Tempo de vida: o nome de cada grupo já aparece no próprio mapa
+    if (e.cor && e.cor !== FAIXAS.find(x => x.id === e.faixa).cor) continue;   // cor própria (eras, reinos, igrejas): o nome já está na barra
+    const f = FAIXAS.find(x => x.id === e.faixa), c = cores.get(f.cor) || cores.set(f.cor, { de: e.de, nomes: new Set() }).get(f.cor); c.de = Math.min(c.de, e.de); c.nomes.add(f.nome); }
+  $('#estrela').hidden = !estrela;
+  const lista = [...cores].sort((a, b) => a[1].de - b[1].de).map(([c, o]) => { const n = [...o.nomes]; return [c, n.slice(0, 2).join(', ') + (n.length > 2 ? '…' : '')]; });
+  const chave = lista.map(x => x.join(':')).join('|'); if (chave === legChave) return; legChave = chave;
+  $('#cores').replaceChildren(...lista.map(([c, n]) => { const s = document.createElement('span'), i = document.createElement('i'); i.style.background = c;
+    if (contraste(c, '#fdfcf9') < 2) i.style.outline = '1px solid #5c6056'; s.append(i, n); return s; }));
+}
+let dica = true;
+function rodape(m) { $('#nota').textContent = dica ? (GROSSO ? 'Arraste · dois dedos aproximam · toque num marco' : 'Arraste para mover · a roda rola · Ctrl + roda, + e − aproximam · clique num marco para ver a ficha')
+  : (m ? 'Modo ajustado' : 'Modo real') + ' · O “~6000” é aproximado (folga de cerca de 50 anos) e não marca uma data.'; }
+
+svg.addEventListener('wheel', e => { e.preventDefault(); para();
+  const f = e.deltaMode ? 33 : 1;
+  if (e.ctrlKey || e.metaKey) zoom(Math.exp(-Math.max(-60, Math.min(60, e.deltaY * f)) * .01), e.clientX - svg.getBoundingClientRect().left);   // Ctrl + roda ou pinça no trackpad
+  else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { desloca((e.deltaX || e.deltaY) * f / k); pede(); }
+  else { y0 += e.deltaY * f; pede(); } }, { passive: false });
+const dedos = new Map(); let andou = 0, mini = false;
+const miniVai = e => { const mx = e.clientX - svg.getBoundingClientRect().left; x0 = (mx - 4) / (W - 8) * TOTAL - W / 2 / k; pede(); };
+const fechaMenus = devolveFoco => document.querySelectorAll('details[open]').forEach(d => { const tinha = devolveFoco && d.contains(document.activeElement); d.open = false; if (tinha) d.querySelector('summary')?.focus(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('details')) fechaMenus(); });
+svg.addEventListener('pointerdown', e => { if (e.button) return; para();
+  const oy = e.clientY - svg.getBoundingClientRect().top;
+  if (oy >= EIXO && oy <= TOPO && !dedos.size) { mini = true; svg.classList.add('mini'); svg.setPointerCapture(e.pointerId); return miniVai(e); }
+  if (!dedos.size && !ajusta && ajIni(e, oy)) return; if (!dedos.size) andou = 0; else andou = 99; dedos.set(e.pointerId, e); svg.setPointerCapture(e.pointerId); fechaMenus(); });
+svg.addEventListener('pointermove', e => { if (ajusta) return ajMove(e); if (mini) return miniVai(e); const ant = dedos.get(e.pointerId); if (!ant) return;
+  const dx = e.clientX - ant.clientX, dy = e.clientY - ant.clientY; andou += Math.abs(dx) + Math.abs(dy); if (segura && andou > 8) { clearTimeout(segura); segura = null; }
+  if (dedos.size === 2) { const o = [...dedos.values()].find(d => d.pointerId !== e.pointerId), r = svg.getBoundingClientRect().left;
+    const d0 = Math.hypot(ant.clientX - o.clientX, ant.clientY - o.clientY), d1 = Math.hypot(e.clientX - o.clientX, e.clientY - o.clientY);
+    zoom(d1 / Math.max(20, d0), (e.clientX + o.clientX) / 2 - r); x0 -= dx / 2 / k; y0 -= dy / 2; }
+  else if (dedos.size === 1) { desloca(-dx / k); y0 -= dy; }
+  if (andou > 5) svg.classList.add('arrastando');
+  dedos.set(e.pointerId, e); pede(); });
+const solta = e => { if (segura) { clearTimeout(segura); segura = null; } if (ajusta) return ajFim(e); pede(); if (mini) { mini = false; svg.classList.remove('mini'); return; } if (!dedos.delete(e.pointerId)) return; if (!dedos.size) svg.classList.remove('arrastando');
+  if (e.type === 'pointerup' && andou <= 5) { const g = document.elementFromPoint(e.clientX, e.clientY)?.closest('.item') || (e.pointerType === 'touch' ? perto(e.clientX, e.clientY, 20) : null); if (g) { medida = (e.ctrlKey || e.metaKey || medindo) && ativoEv && g.ev !== ativoEv ? [ativoEv, g.ev] : null; setMedindo(false); abre(g.ev, e.clientX - svg.getBoundingClientRect().left); } else fecha(); } };
+// marcos à vista na tela, com a caixa de cada um
+const visiveis = () => { const r = svg.getBoundingClientRect(); return [...gMapa.querySelectorAll('.item')].map(g => [g, g.getBoundingClientRect()])
+  .filter(([, b]) => b.width + b.height > 0 && b.right > r.left && b.left < r.right && b.bottom > r.top + TOPO && b.top < r.bottom); };
+// no toque, um dedo que cai perto de um marco (até 20 px) abre o mais próximo: as fileiras compactas continuam baixas
+const perto = (x, y, max) => { let m = null, dm = max; for (const [g, b] of visiveis()) { const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)); if (d <= dm) { dm = d; m = g; } } return m; };
+// teclado: um Tab entra no mapa e as setas andam de marco em marco; Shift + setas movem a vista
+const andaMarco = (de, tecla) => { const l = visiveis(); if (!l.length) return false; const meio = b => [b.left + b.width / 2, b.top + b.height / 2];
+  let alvo = null, melhor = Infinity;
+  if (!de) { const r = svg.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + TOPO + 40;
+    for (const [g, b] of l) { const [x, y] = meio(b), d = Math.hypot(x - cx, y - cy); if (d < melhor) { melhor = d; alvo = g; } } }
+  else { const [x0m, y0m] = meio(de.getBoundingClientRect()), [sx, sy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[tecla];
+    for (const [g, b] of l) { if (g === de) continue; const [x, y] = meio(b), dx = x - x0m, dy = y - y0m, frente = dx * sx + dy * sy; if (frente <= 2) continue;
+      const d = sx ? Math.abs(dx) + 6 * Math.abs(dy) : Math.abs(dy) + .5 * Math.abs(dx);   // para os lados, fica na mesma fileira sempre que der
+      if (d < melhor) { melhor = d; alvo = g; } } }
+  if (!alvo) return !!de;
+  gMapa.querySelectorAll('.item[tabindex="0"]').forEach(g => g.setAttribute('tabindex', -1)); alvo.setAttribute('tabindex', 0); alvo.focus(); return true; };
+svg.addEventListener('pointerup', solta); svg.addEventListener('pointercancel', solta);
+// altura e ordem das faixas no mapa: a borda de baixo (no toque, a alça no meio dela) muda as fileiras; o título arrastado muda a ordem
+// (no toque, segurando o título um instante, para não brigar com o arraste do mapa)
+const bandaDe = f => bandas.find(b => b.f === f);
+const alcaEm = (ox, oy, toque) => { for (const b of bandas) { const yb = b.y + b.h, d = Math.abs(oy - yb), m = Math.abs(ox - W / 2); if (yb < TOPO + 4) continue;
+    if (toque ? d <= 14 && m <= 40 : d <= 4 || d <= 8 && m <= 24) return b; } return null; };
+// o título é achado pela posição: no mapa os textos não recebem o ponteiro (#mapa text), e no toque a área precisa ser maior que as letras
+const bandaTitulo = (ox, oy, toque) => { const f = toque ? 8 : 3; for (const b of bandas) { if (b.y < TOPO - 2) continue;
+    if (oy >= b.y - f && oy <= b.y + CAB + f && ox >= 0 && ox <= 10 + larg(b.f.nome, 700) + (toque ? 18 : 8)) return b; } return null; };
+const ajIni = (e, oy) => { const ox = e.clientX - svg.getBoundingClientRect().left, toque = e.pointerType !== 'mouse';
+  const b = !e.target.closest?.('.item') && alcaEm(ox, oy, toque);
+  if (b) { const tot = b.bloco ? b.bloco.linhas : b.f.linhas, base = b.bloco ? b.bloco.maxBase : b.f.linhas;
+    ajusta = { tipo: 'alt', f: b.f, y: e.clientY, u0: b.bloco ? b.bloco.usadas : b.f.propria, base, tot, aj0: ajFx[b.f.id] || 0 };
+    svg.setPointerCapture(e.pointerId); svg.classList.add('ajusta-alt'); fechaMenus(); pede(); return true; }
+  const t = bandaTitulo(ox, oy, toque); if (!t) return false;
+  if (!toque) { ajusta = { tipo: 'ordem', f: t.f, y: e.clientY, pronto: false }; svg.setPointerCapture(e.pointerId); return true; }
+  const id = e.pointerId; segura = setTimeout(() => { segura = null; const d = dedos.get(id); if (dedos.size !== 1 || !d || andou > 8) return;   // segurou parado: vira arraste da faixa
+    dedos.delete(id); svg.classList.remove('arrastando'); ajusta = { tipo: 'ordem', f: t.f, y: d.clientY, pronto: false }; navigator.vibrate?.(15); ajMove(d, true); }, 350);
+  return false; };
+const ajMove = (e, ja) => { const a = ajusta, r = svg.getBoundingClientRect();
+  if (a.tipo === 'alt') { const n = Math.round((e.clientY - a.y) / LINHA);
+    let aj = n >= 0 ? a.aj0 + n : Math.min(a.aj0, a.u0 + n - a.base); aj = Math.max(1 - a.base, Math.min(a.tot - a.base, aj));
+    if (aj !== (ajFx[a.f.id] || 0)) { if (aj) ajFx[a.f.id] = aj; else delete ajFx[a.f.id]; pede(); } return; }
+  const dy = e.clientY - a.y; if (!a.pronto && !ja && Math.abs(dy) < 4) return;
+  if (!a.pronto) { a.pronto = true; svg.style.cursor = ''; svg.classList.add('ajusta-ordem'); gAlca.replaceChildren(); fecha(); }
+  const b = bandaDe(a.f); if (!b) return;
+  for (const g of b.gs) { g.setAttribute('transform', `translate(0 ${b.y + dy})`); g.classList.add('movendo'); }
+  const oy = e.clientY - r.top, outras = bandas.filter(x => x !== b); a.i = outras.filter(x => x.y + x.h / 2 < oy).length;
+  const yl = a.i < outras.length ? outras[a.i].y : (outras.at(-1) ? outras.at(-1).y + outras.at(-1).h : b.y);
+  set(lIns, { x1: 0, x2: W, y1: yl, y2: yl, display: '' }); };
+const ajFim = e => { const a = ajusta; ajusta = null; svg.classList.remove('ajusta-alt', 'ajusta-ordem'); lIns.setAttribute('display', 'none');
+  if (svg.hasPointerCapture?.(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+  if (a.tipo === 'alt') { salvaAlt(); return pede(); }
+  for (const g of gMapa.querySelectorAll('.movendo')) g.classList.remove('movendo');
+  if (!a.pronto || e.type !== 'pointerup' || a.i == null) { if (!a.pronto) fecha(); return pede(); }
+  const seq = bandas.map(x => x.f).filter(f => f !== a.f); seq.splice(a.i, 0, a.f);
+  if (seq.every((f, i) => f === bandas[i].f)) return pede();
+  const iL = seq.indexOf(LP); if (iL >= 0) lpAntes = iL === 0 ? null : seq[iL + 1] ? seq[iL + 1].id : '';
+  salvaAlt(); if (a.f === LP) return pede();
+  const so = seq.filter(f => f !== LP), j = so.indexOf(a.f), fsDe = f => [...$('#faixas').children].find(x => x.grupo === f.grupo), blDe = f => [...fsDe(f).querySelectorAll('.bloco')].find(x => x.faixa === f);
+  const poe = (alvo, antes) => { const A = fsDe(a.f), B = fsDe(alvo);
+    if (A === B) { const x = blDe(a.f), y = blDe(alvo); if (x && y) antes ? y.before(x) : y.after(x); } else antes ? B.before(A) : B.after(A); };
+  if (so[j + 1]) poe(so[j + 1], true); else if (so[j - 1]) poe(so[j - 1], false);
+  reordena(); };
+svg.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || dedos.size || ajusta || mini) return; const r = svg.getBoundingClientRect();   // o cursor mostra o que dá para arrastar
+  svg.style.cursor = !e.target.closest?.('.item') && alcaEm(e.clientX - r.left, e.clientY - r.top, false) ? 'ns-resize' : bandaTitulo(e.clientX - r.left, e.clientY - r.top, false) ? 'move' : ''; });
+addEventListener('keydown', e => {
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, select, textarea, [contenteditable]') && !document.querySelector('dialog[open]')) { e.preventDefault(); const b = $('#busca'); b.focus(); b.select(); return; }
+  if (e.key === 'Escape') { if (medindo) { setMedindo(false); return; } fecha(false, true); fechaMenus(true); }
+  if (!svg.contains(document.activeElement)) return;
+  const g = document.activeElement.ev; if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return abre(g, undefined, false, true); }
+  if (e.key.startsWith('Arrow') && !e.shiftKey && andaMarco(g ? document.activeElement : null, e.key)) return e.preventDefault();
+  const s = 80, ac = { ArrowLeft: () => desloca(-s / k), ArrowRight: () => desloca(s / k), ArrowUp: () => y0 -= s, ArrowDown: () => y0 += s, '+': () => zoom(1.3), '=': () => zoom(1.3), '-': () => zoom(1 / 1.3) }[e.key];
+  if (ac) { e.preventDefault(); para(); ac(); pede(); } });
+
+function mostraItem(e) {          // leva a vista até o marco, se ele estiver fora dela ou sob a ficha
+  const f = FAIXAS.find(x => x.id === e.faixa), yy = f.y + CAB + (f.off + Math.max(0, e.l)) * LINHA, xx = px(e.de), fi = $('#ficha');
+  const cel = matchMedia('(max-width: 720px)').matches && !fi.hidden;
+  const base = (cel ? H - fi.offsetHeight - 20 : H) - RODA;
+  if (xx < 30 || xx > W - 30) x0 = pos(e.de) - W / 2 / k;
+  if (yy - y0 < 0 || yy - y0 > base - TOPO - LINHA) y0 = yy - (base - TOPO) / 3;
+  pede();
+}
+svg.addEventListener('focusin', e => { const g = e.target.closest?.('.item'); if (g && !dedos.size) { mostraItem(g.ev); const r = g.getBoundingClientRect(); poeDica(g.ev, r.x, r.y + 4); } });
+svg.addEventListener('focusout', () => dicaM.hidden = true);
+// ---- ficha e controles ----
+let focoVolta = null;
+const anuncia = txt => { const a = $('#anuncio'); if (a) { a.textContent = ''; requestAnimationFrame(() => a.textContent = txt); } };
+function setMedindo(on, origem) {
+  medindo = !!on;
+  svg.classList.toggle('medindo', medindo);
+  const b = $('#barraMedir');
+  if (medindo && origem) { $('#medirTxt').textContent = `Medindo a partir de ${origem.nome} — clique no 2º marco`; b.hidden = false; }
+  else b.hidden = true;
+  const btn = $('#ficha .medir');
+  if (btn) { btn.classList.toggle('ativo', medindo); btn.textContent = medindo ? 'Clique no 2º marco…' : 'Medir até outro marco'; }
+}
+$('#cancMedir').onclick = () => { setMedindo(false); anuncia('Medição cancelada.'); };
+function fecha(semHistorico, devolveFoco) { if (medida) { medida = null; } setMedindo(false); const tinha = !!ativoEv && !semHistorico, ret = devolveFoco ? focoVolta : null; focoVolta = null; $('#ficha').hidden = true; $('.item.ativo')?.classList.remove('ativo'); ativoEv = realceEv = null; pede(); if (tinha) marca(); if (ret && ret.isConnected) ret.focus(); }
+const dicaM = document.createElement('div'); dicaM.id = 'dicaM'; dicaM.hidden = true; document.body.append(dicaM);
+const poeDica = (ev, x, y) => { if (ev.rot === 2 && !ev.junto) return dicaM.hidden = true; dicaM.replaceChildren(...(ev.junto ? [Object.assign(document.createElement('b'), { textContent: ev.comum ? 'Ao mesmo tempo: ' : `${ev.junto.length} juntos: ` }), ev.junto.slice(0, 4).map(o => o.nome).join(', ') + (ev.junto.length > 4 ? '…' : '')] : [Object.assign(document.createElement('b'), { textContent: ev.nome }), ' ' + (ev.dl || '')])); dicaM.hidden = false;
+  const w = dicaM.offsetWidth; dicaM.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 12)) + 'px'; dicaM.style.top = Math.max(8, y < 74 ? y + 22 : y - 34) + 'px'; };
+gMapa.addEventListener('pointermove', e => { const g = e.pointerType !== 'touch' && !dedos.size && e.target.closest?.('.item'); if (g) poeDica(g.ev, e.clientX, e.clientY); else dicaM.hidden = true; });
+gMapa.addEventListener('pointerleave', () => dicaM.hidden = true);
+gMapa.addEventListener('pointerover', e => { const g = e.target.closest?.('.item'); if (g && g.ev !== realceEv) { realceEv = g.ev; pede(); } });
+gMapa.addEventListener('pointerout', e => { if (!e.relatedTarget?.closest?.('.item')) { dicaM.hidden = true; realceEv = ativoEv; pede(); } });
+function abre(e, lado, so, porTeclado) { const f = $('#ficha'), estavaOculta = f.hidden; f.hidden = false; if (estavaOculta) { f.classList.remove('abrindo'); void f.offsetWidth; f.classList.add('abrindo'); } f.style.setProperty('--cor', e.c); f.style.setProperty('--cor-txt', legivel(e.c)); f.replaceChildren();
+  if (porTeclado) focoVolta = e.g;
+  const faz = (pai, tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; pai.append(n); return n; };
+  const fx = FAIXAS.find(x => x.id === e.faixa);
+  const temaTxt = fx ? fx.grupo + (fx.nome !== fx.grupo && FAIXAS.filter(x => x.grupo === fx.grupo).length > 1 ? ` · ${fx.nome}` : '') : '';
+  const cab = faz(f, 'div', 'fcab'), tit = faz(cab, 'div', 'ftit');
+  if (temaTxt) { const ft = faz(tit, 'div', 'ftema'); const dg = faz(ft, 'span', 'fdrag', '⋮⋮'); dg.title = 'Arraste para mover a ficha'; dg.setAttribute('aria-hidden', 'true'); ft.append(temaTxt); }
+  const b = faz(cab, 'button', 'fechar', '×'); b.setAttribute('aria-label', 'Fechar ficha'); b.onclick = () => fecha(false, true);
+  if (e.junto && !so) {   // bloco que junta vários: a ficha lista quem está dentro; cada nome abre a ficha dele
+    $('.item.ativo')?.classList.remove('ativo'); e.g.classList.add('ativo'); ativoEv = null; realceEv = null; pede(); marca();
+    const corpo = faz(f, 'div', 'fcorpo');
+    if (e.comum) { faz(tit, 'h2', '', `${e.nome}, ao mesmo tempo`); faz(tit, 'p', 'fdata', e.d); faz(corpo, 'p', '', `Cerca de ${Math.max(1, Math.round(e.ate - e.de))} ${Math.round(e.ate - e.de) > 1 ? 'anos' : 'ano'} juntos. Escolha um para ver a ficha:`); }
+    else { faz(tit, 'h2', '', `${e.junto.length} ${e.junto.every(o => pessoa(o) || FAIXAS.find(x => x.id === o.faixa)?.dentro === 'cargos') ? 'pessoas juntas' : 'marcos juntos'} aqui`); faz(corpo, 'p', '', 'Estão próximos demais para caber separados neste zoom. Aproxime para separar, ou escolha um:'); }
+    const ul = faz(corpo, 'ul', 'juntos'); for (const o of [...e.junto].sort((p, q) => p.de - q.de)) { const li = document.createElement('li'), bt = document.createElement('button');
+      bt.textContent = `${o.nome} (${o.d})`; bt.onclick = () => abre(o, lado, true, porTeclado); li.append(bt); ul.append(li); }
+    f.classList.toggle('esq', (lado ?? px(e.de)) > W / 2); if (matchMedia('(max-width: 720px)').matches) mostraItem(e);
+    if (porTeclado) b.focus(); anuncia(`Grupo aberto: ${e.junto.length} itens.`); return; }
+  $('.item.ativo')?.classList.remove('ativo'); e.g.classList.add('ativo'); ativoEv = realceEv = e; pede(); marca();
+  faz(tit, 'h2', '', e.nome); if (e.d) faz(tit, 'p', 'fdata', e.d);
+  const corpo = faz(f, 'div', 'fcorpo');
+  const p = (cls, txt) => txt && faz(corpo, 'p', cls, txt);
+  p('', e.nota); p('', e.ref && 'Referência: ' + e.ref);
+  if (e.simb?.length) { faz(corpo, 'h3', 'simbh', 'Símbolo em Daniel'); const ul = faz(corpo, 'ul', 'simb');
+    for (const [r, vis, txt] of e.simb) { const li = document.createElement('li'); li.append(Object.assign(document.createElement('b'), { textContent: vis + ' (' + r + '): ' }), txt); ul.append(li); } }
+  if (medida && medida[1] === e) { const mi = medInfo(...medida); p('medres', mi.res(mi.txt)); }
+  p('cert', CERT[e.cert]);
+  const rod = faz(f, 'div', 'frod'), m = faz(rod, 'button', 'medir', 'Medir até outro marco');
+  m.title = 'Ou segure Ctrl e clique no outro marco'; m.onclick = () => setMedindo(!medindo, e);
+  faz(rod, 'span', 'fhint', 'Ctrl + clique');
+  f.classList.toggle('esq', (lado ?? px(e.de)) > W / 2);
+  if (matchMedia('(max-width: 720px)').matches) mostraItem(e);
+  if (porTeclado) b.focus();
+  anuncia(`Ficha aberta: ${e.nome}, ${e.d || ''}`); }
+// no computador, a ficha e a legenda se arrastam pelo título (pedido do autor, 13/12/2026); no celular ficam como estão
+const arrastavel = (caixa, eAlca) => { if (GROSSO) return;
+  caixa.addEventListener('pointerdown', ev => { if (ev.button || matchMedia('(max-width: 720px)').matches || ev.target.closest('button, a, input') || !eAlca(ev.target)) return;
+    const r = caixa.getBoundingClientRect(), pai = caixa.matches('dialog') ? { left: 0, top: 0, width: innerWidth, height: innerHeight } : (caixa.offsetParent || document.body).getBoundingClientRect();
+    const dx = ev.clientX - r.left, dy = ev.clientY - r.top; caixa.setPointerCapture?.(ev.pointerId); ev.preventDefault(); caixa.classList.add('arrastando');
+    const mv = e => { const x = Math.max(0, Math.min(e.clientX - dx - pai.left, pai.width - r.width)), y = Math.max(0, Math.min(e.clientY - dy - pai.top, pai.height - 48));
+      Object.assign(caixa.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto', margin: '0' }); };
+    const solta = () => { caixa.removeEventListener('pointermove', mv); caixa.classList.remove('arrastando'); };
+    caixa.addEventListener('pointermove', mv); caixa.addEventListener('pointerup', solta, { once: true }); caixa.addEventListener('pointercancel', solta, { once: true }); }); };
+arrastavel($('#ficha'), t => !!t.closest('.fcab'));
+arrastavel($('#leg'), t => !!t.closest('.ltit'));
+addEventListener('resize', () => { if (matchMedia('(max-width: 720px)').matches) for (const c of [$('#ficha'), $('#leg')]) for (const q of ['left', 'top', 'right', 'bottom', 'margin']) c.style.removeProperty(q); });
+const botao = (pai, txt, fn) => { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; pai.append(b); };
+$('#tudo').onclick = () => fecha(1) || vaiPara(...ATALHOS[0].slice(1, 4));
+$('#bleg').onclick = () => $('#leg').showModal();
+const grupos = {};
+ATALHOS.slice(1).forEach(([n, , , , g], i) => { const og = grupos[g] ||= $('#ir').appendChild(Object.assign(document.createElement('optgroup'), { label: g }));
+  og.append(new Option(n, i + 1)); });
+$('#ir').onchange = e => { const at = ATALHOS[+e.target.value]; e.target.value = ''; if (at) { fecha(1); vaiPara(...at.slice(1, 4)); } };
+// busca: lista de sugestões nativa (datalist); ao escolher, vai até o marco e abre a ficha
+const rotulo = e => `${e.nome} — ${FAIXAS.find(f => f.id === e.faixa).nome}`;
+const porRotulo = new Map(EVENTOS.map(e => [rotulo(e), e]));
+for (const r of [...porRotulo.keys()].sort((a, b) => a.localeCompare(b, 'pt'))) $('#nomes').append(new Option(r));
+function irAoMarco(e) { const fim = e.ate ?? e.de, folga = Math.max(15, (fim - e.de) * 1.5);
+  vaiPara(e.de - folga, fim + folga, e.faixa, () => { abre(e); mostraItem(e); }, kMin() * 15); }   // até 1500%: o marco com o entorno
+$('#busca').onchange = e => { const q = sem(e.target.value); if (!q) return;
+  const ev = porRotulo.get(e.target.value) || EVENTOS.find(x => sem(x.nome) === q) || EVENTOS.find(x => sem(x.nome).startsWith(q)) || EVENTOS.find(x => sem(x.nome).includes(q)) || EVENTOS.find(x => sem(x.ref || '').includes(q));
+  if (ev) { irAoMarco(ev); e.target.value = ''; e.target.blur(); anuncia(`Indo para ${ev.nome}.`); } else { e.target.setCustomValidity('Nenhum marco ou referência encontrado'); e.target.reportValidity(); } };
+$('#busca').oninput = e => e.target.setCustomValidity('');
+$('#busca').addEventListener('keydown', e => { if (e.key === 'Escape') { if (e.target.value) e.target.value = ''; e.target.setCustomValidity(''); e.target.blur(); svg.focus(); } });
+document.querySelectorAll('dialog .fechar').forEach(b => b.onclick = () => b.closest('dialog').close());
+{ // cosmologia: passar o mouse mostra o nome; clicar fixa a ficha com a explicação e os textos bíblicos
+  const pop = $('#cpop'), ficha = $('#cficha'), leg = $('#clegenda'), bl = $('#cbleg'), botoes = [], legB = [], cosmo = $('#cosmo'), cm = $('#cmapa');
+  const novo = (tag, pai, txt, cls) => { const n = document.createElement(tag); if (txt) n.textContent = txt; if (cls) n.className = cls; pai.append(n); return n; };
+  const partes = i => { const [t, d] = COSMOLOGIA[i], m = d.match(/^(.*?)\s*\(([^()]*\d[^()]*)\)\.?$/); return [t, m ? m[1] : d, m && m[2]]; };
+  const ajusta = () => { if (!$('#dlg').open) return; const d = !matchMedia('(max-width: 720px)').matches;   // o mapa encolhe para não ficar sob a ficha ou a legenda
+    const pl = d && !leg.hidden ? 420 : 0, pr = d && !ficha.hidden ? 420 : 0, pb = d ? 0 : !ficha.hidden ? ficha.offsetHeight : !leg.hidden ? leg.offsetHeight : 0;
+    cosmo.style.padding = `8px ${pr + 8}px ${pb + 8}px ${pl + 8}px`; cm.style.height = Math.max(120, Math.min(cosmo.clientHeight - 16 - pb, (cosmo.clientWidth - 16 - pl - pr) * 1.4144)) + 'px'; };
+  const fechaF = () => { ficha.hidden = true; [...botoes, ...legB].forEach(b => b.classList.remove('ativo')); ajusta(); };
+  const abreC = i => { const [t, d, r] = partes(i); botoes.forEach((b, j) => b.classList.toggle('ativo', j === i)); legB.forEach((b, j) => b.classList.toggle('ativo', j === i)); ficha.replaceChildren(); ficha.hidden = false;
+    const x = novo('button', ficha, '×', 'fechar'); x.setAttribute('aria-label', 'Fechar a ficha'); x.onclick = fechaF;
+    novo('h3', ficha, t); novo('p', ficha, d); if (r) novo('p', ficha, 'Referências: ' + r, 'ref');
+    if (COSMO_BIBLIA[i].length) { novo('h4', ficha, 'Textos bíblicos (Bíblia Livre)');
+      for (const [ref, txt] of COSMO_BIBLIA[i]) { const q = novo('blockquote', ficha, ' ' + txt, 'vers'); q.prepend(Object.assign(document.createElement('b'), { textContent: ref })); }
+      novo('p', ficha, 'Bíblia Livre (BLIVRE), Textus Receptus. © Diego Santos, Mario Sérgio e Marco Teles. Licença Creative Commons Atribuição 3.0 Brasil.', 'ref'); } ficha.scrollTop = 0; ajusta(); };
+  COSMOLOGIA.forEach((_, i) => { const [t, d] = partes(i), [x, y] = COSMO_POS[i], b = novo('button', $('#cmapa'), '', 'cp' + (/Céu$/.test(t) ? ' ceu' : ''));
+    b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', t); botoes.push(b);
+    b.onpointermove = e => { if (e.pointerType === 'touch') return; pop.replaceChildren(); novo('b', pop, t); novo('span', pop, d); pop.hidden = false;
+      pop.style.left = Math.min(innerWidth - pop.offsetWidth - 8, e.clientX + 14) + 'px'; pop.style.top = Math.min(innerHeight - pop.offsetHeight - 8, e.clientY + 16) + 'px'; };
+    b.onpointerleave = () => pop.hidden = true; b.onclick = () => { pop.hidden = true; abreC(i); };
+    const l = novo('button', leg); novo('b', l, t); novo('span', l, d); l.onclick = () => abreC(i); legB.push(l); });
+  bl.onclick = () => { leg.hidden = !leg.hidden; bl.setAttribute('aria-expanded', !leg.hidden); ajusta(); };
+  $('#dlg').addEventListener('close', () => { pop.hidden = ficha.hidden = leg.hidden = true; bl.setAttribute('aria-expanded', false); [...botoes, ...legB].forEach(b => b.classList.remove('ativo')); });
+  $('#dlg').addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!ficha.hidden) { e.preventDefault(); fechaF(); } else if (!leg.hidden) { e.preventDefault(); bl.click(); } });   // Esc fecha primeiro a camada de dentro
+  const abreDlg = () => { $('#ver').open = false; $('#dlg').showModal(); ajusta(); };
+  $('#bcosmo').onclick = abreDlg; $('#bcosmo2').onclick = () => { $('#leg').close(); abreDlg(); }; addEventListener('resize', ajusta); }
+{ // árvore genealógica sem datas: tronco, sacerdotes (1 Cr 6), Mateus por Salomão, Lucas por Natã; clicar abre a ficha
+  const box = $('#arvc'), ficha = $('#aficha'), R = 30, nos = [], arestas = [], liga = [];
+  const col = { sacerdotes: 0, tronco: 1, mateus: 1, lucas: 2 }, ultimo = {}, linhaL = {};
+  const poe = (lado, it, c, l, pai) => { const n = { lado, nome: it[0], ref: it[1], nota: it[2], cls: it[3] || '', tl: it[4], c, l, pai, filhos: [] };
+    nos.push(n); if (pai) { pai.filhos.push(n); arestas.push([pai, n]); } return n; };
+  ARVORE.tronco.itens.forEach((it, i) => ultimo.tronco = poe('tronco', it, 1, i + 1, ultimo.tronco));
+  for (const lado of ['sacerdotes', 'lucas', 'mateus']) { const r = ARVORE[lado], pai = nos.find(n => n.lado === 'tronco' && n.nome === r.de); let l = pai.l + 1;
+    r.titulo0 = [col[lado], l]; let ant = pai;
+    for (const it of r.itens) { l = Math.max(l + 1, lado === 'mateus' && linhaL[it[0]] || 0); const n = poe(lado, it, col[lado], l, ant);
+      if (lado === 'lucas' && ['Salatiel', 'Zorobabel'].includes(it[0])) linhaL[it[0]] = l;
+      if (lado === 'mateus' && linhaL[it[0]]) liga.push([n, nos.find(m => m.lado === 'lucas' && m.nome === it[0])]); ant = n; }
+    ultimo[lado] = ant; }
+  const lf = Math.max(ultimo.mateus.l, ultimo.lucas.l) + 1, jose = poe('fim', ARVORE.fim[0], 1.5, lf, ultimo.mateus);
+  ultimo.lucas.filhos.push(jose); arestas.push([ultimo.lucas, jose]); poe('fim', ARVORE.fim[1], 1.5, lf + 1, jose);
+  const novo = (tag, pai, txt, cls) => { const n = document.createElement(tag); if (txt) n.textContent = txt; if (cls) n.className = cls; pai.append(n); return n; };
+  const evDe = n => (n.tl || n.lado === 'tronco' || n.lado === 'sacerdotes' || n.cls.includes('rei')) && ['genea', 'reisjuda', 'marcos', ...(n.cls.includes('sac') ? ['sacerdotes'] : [])]
+    .map(fx => EVENTOS.find(e => e.nome === (n.tl || n.nome) && e.faixa === fx)).find(Boolean);   // a vida antes do reinado
+  const vida = nome => EVENTOS.find(e => e.nome === nome && (e.faixa === 'genea' || e.faixa === 'apostolos'));   // parente que também está em Tempo de vida
+  const familia = n => { const fm = FAMILIA[n.lado + ':' + n.nome]; if (!fm) return;
+    for (const [k, rot] of [['mae', 'Mãe'], ['conjuges', 'Esposa'], ['irmaos', 'Irmãos'], ['filhos', 'Filhos']]) { const l = fm[k]; if (!l?.length) continue;
+      const P = novo('p', ficha, (k === 'conjuges' && l.length > 1 ? 'Esposas' : k === 'irmaos' && l.length === 1 ? 'Irmão' : rot) + ': ');
+      l.forEach((nm, i) => { if (i) P.append(i === l.length - 1 ? ' e ' : ', '); const ev = vida(nm);
+        if (ev) { const b = novo('button', P, nm, 'lk'); b.title = 'Ver na linha do tempo'; b.onclick = () => { $('#darv').close(); irAoMarco(ev); }; } else P.append(nm); }); P.append('.'); }
+    if (fm.nota) novo('p', ficha, fm.nota); };
+  const fechaA = () => { ficha.hidden = true; nos.forEach(m => m.b.classList.remove('ativo')); $('#arvw').classList.remove('com'); $('#arv').style.paddingBottom = ''; };
+  const lk = (P, m, suf) => { novo('button', P, m.nome, 'lk').onclick = () => abreA(m); if (suf) P.append(suf); };
+  // ficha organizada (pedido do autor, 12/12/2026): idade, o que fez, família, lugar nas genealogias e referências
+  const repA = {}; for (const n of nos) { const c = n.lado + ':' + n.nome; n.rep = repA[c] = (repA[c] || 0) + 1; }
+  const det = n => n.rep === 1 ? DETALHE[n.lado + ':' + n.nome] : undefined;
+  const reiDe = n => n.cls.includes('rei') ? REIS.reisjuda.find(r => r[0] === (n.tl || n.nome)) : null;
+  const morreuRei = r => r[3] != null && !['Jeoacaz', 'Joaquim', 'Zedequias'].includes(r[0]) ? r[3] + (+(/^(\d+) anos?$/.exec(r[4])?.[1]) || 0) : null;
+  const anosDe = n => { const d = det(n); if (d?.vida) return d.vida[0]; const r = reiDe(n); if (r && morreuRei(r)) return morreuRei(r);
+    const ev = evDe(n); if (ev?.faixa !== 'genea') return null; const m = /(\d+) anos/.exec(ev.data || ''); return m ? +m[1] : ev.fimEst ? null : ev.ate != null ? '~' + (ev.ate - ev.de) : null; };
+  const ini = nos.findIndex(m => m.lado === 'tronco' && m.nome === 'Abraão');
+  const mtLista = [...nos.filter((m, i) => m.lado === 'tronco' && i >= ini), ...nos.filter(m => m.lado === 'mateus' && !m.cls.includes('omit')), ...nos.filter(m => m.lado === 'fim')];
+  const luLista = [nos.find(m => m.lado === 'fim'), ...nos.filter(m => m.lado === 'lucas').reverse(), ...nos.filter(m => m.lado === 'tronco').reverse()];
+  luLista.splice(luLista.findIndex(m => m.nome === 'Selá') + 1, 0, 'Cainã');   // o Cainã de Lc 3:36, que o hebraico não tem
+  const mostraF = foco => { const cel = matchMedia('(max-width: 720px)').matches, arv = $('#arv'); $('#arvw').classList.add('com'); arv.style.paddingBottom = cel ? ficha.offsetHeight + 'px' : ''; ficha.scrollTop = 0;
+    if (!foco) return; const visH = arv.clientHeight - (cel ? ficha.offsetHeight : 0), visW = arv.clientWidth - (cel ? 0 : ficha.offsetWidth), fr = foco.getBoundingClientRect(), ar = arv.getBoundingClientRect();   // o nome escolhido fica à vista, fora da ficha
+    const ry = fr.top - ar.top, rx = fr.left - ar.left, dy = ry < 10 || ry > visH - 40 ? ry + fr.height / 2 - visH / 2 : 0, dx = rx < 10 || rx + fr.width > visW - 10 ? rx + fr.width / 2 - visW / 2 : 0;
+    if (dx || dy) arv.scrollBy({ left: dx, top: dy, behavior: calmo ? 'auto' : 'smooth' }); };
+  const cabeca = t => { ficha.replaceChildren(); ficha.hidden = false; const x = novo('button', ficha, '×', 'fechar'); x.setAttribute('aria-label', 'Fechar a ficha'); x.onclick = fechaA; novo('h3', ficha, t); };
+  const abreS = k => { nos.forEach(m => m.b.classList.remove('ativo')); cabeca(SOBRE[k][0]); for (const [h, t] of SOBRE[k][1]) { novo('h4', ficha, h); novo('p', ficha, t); } mostraF(); };
+  const abreA = n => { nos.forEach(m => m.b.classList.toggle('ativo', m === n)); cabeca(n.nome);
+    const d = det(n), r = reiDe(n), ev = evDe(n);
+    if (ev?.fase && ev.fase !== n.nome) { const P = novo('p', ficha, '', 'ref'), q = novo('i', P); Object.assign(q.style, { display: 'inline-block', width: '10px', height: '10px', borderRadius: '2px', marginRight: '6px', background: ev.cor }); P.append('Época: ' + ev.fase); }
+    const idade = [];
+    if (d?.vida) idade.push(`Viveu ${d.vida[0]} anos (${d.vida[1]}).`);
+    for (const [i, f, rf] of d?.ger || []) idade.push(`Tinha ${i} anos quando gerou ${f} (${rf}).`);
+    if (r) { const m = morreuRei(r); idade.push(r[3] != null ? `Subiu ao trono com ${r[3]} anos e reinou ${r[4]} (${r[5]})` + (m && !d?.vida ? `: morreu com cerca de ${m} anos.` : '.') : `Reinou ${r[4]} (${r[5]}). A Bíblia não dá a idade.`); }
+    if (ev && ev.ate != null && ev.faixa !== 'marcos') idade.push(`No mapa: ${-ev.de > 0 && -ev.ate > 0 ? `${Math.round(-ev.de)}–${Math.round(-ev.ate)} a.C.` : `${anoTxt(ev.de)}–${anoTxt(ev.ate)}`}` + (ev.cert === 'calc' ? ', pelas idades do texto.' : ev.cert === 'trad' ? ', segundo a tradição.' : ', datas aproximadas.'));
+    if (d?.lxx) idade.push(d.lxx);
+    if (idade.length) { novo('h4', ficha, 'Idade'); idade.forEach(t => novo('p', ficha, t)); }
+    novo('h4', ficha, 'O que fez'); if (d?.fez) novo('p', ficha, d.fez); if (n.nota) novo('p', ficha, n.nota); if (!d?.fez && !n.nota) novo('p', ficha, 'A Bíblia só registra o nome, nesta genealogia.');
+    novo('h4', ficha, 'Família');
+    const pais = arestas.filter(([, f]) => f === n).map(([p]) => p);
+    if (pais.length) { const P = novo('p', ficha, 'Pai: '); pais.forEach((m, i) => { if (i) P.append(' ou '); lk(P, m, pais.length > 1 ? (i ? ' (Lucas)' : ' (Mateus)') : ''); }); P.append('.'); }
+    if (n.filhos.length) { const P = novo('p', ficha, 'Na árvore, ' + (n.filhos.length > 1 ? 'os filhos: ' : 'o filho: ')); n.filhos.forEach((m, i) => { if (i) P.append(' e '); lk(P, m); }); P.append('.'); }
+    familia(n);
+    const lugar = [], im = mtLista.indexOf(n), il = luLista.indexOf(n);
+    if (im >= 0) { const sr = Math.floor(im / 14); lugar.push(`Mateus 1: geração ${im - sr * 14 + 1} da ${sr + 1}ª série de 14` + (sr === 2 ? ' (a 3ª série só tem 13 nomes).' : '.')); }
+    if (n.cls.includes('omit')) lugar.push('Mateus pula esta geração.');
+    if (il >= 0) lugar.push(`Lucas 3: ${il + 1}º nome, contando de José até Adão.`);
+    if (n.lado === 'sacerdotes') lugar.push('Linha dos sacerdotes de 1 Cr 6:1-15. Não está em Mateus nem em Lucas.');
+    if (n.lado === 'tronco' && n.l < nos[ini].l) lugar.push('Antes de Abraão: só Lucas sobe até aqui.');
+    if (n.nome === 'Jesus') lugar.push('Lc 3:23: “filho, como se cuidava, de José”.');
+    if (lugar.length) { novo('h4', ficha, 'Nas genealogias'); lugar.forEach(t => novo('p', ficha, t)); }
+    novo('h4', ficha, 'Referências'); novo('p', ficha, n.ref, 'ref');
+    if (ev) novo('button', ficha, 'Ver na linha do tempo', 'medir').onclick = () => { $('#darv').close(); irAoMarco(ev); };
+    mostraF(n.b); };
+  for (const n of nos) { const a = anosDe(n); n.b = novo('button', box, n.nome, 'no ' + n.cls + (n.lado === 'fim' ? ' fim' : '')); if (a) novo('small', n.b, String(a));
+    n.b.title = n.nome + (a ? ` (${a} anos)` : '') + ' — ' + n.ref; n.b.onclick = () => abreA(n); }
+  const tits = Object.entries(ARVORE).filter(([k]) => col[k] != null).map(([k, r]) => { const d = novo('button', box, r.titulo, 'tit'); d.title = 'Como esta coluna se forma'; d.onclick = () => abreS(k); return [d, k === 'tronco' ? [1, 0] : r.titulo0, k]; });
+  const svg = box.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg')); box.prepend(svg);
+  // zoom, arraste, árvore deitada ou em pé, linhagem em destaque, busca e épocas no fundo (pedido do autor, 13/12/2026)
+  const arv = $('#arv'), sizer = document.createElement('div'), ARVD = 'mapaTemporal.arvDeitada', G = 18; sizer.id = 'arvz'; box.before(sizer); sizer.append(box);
+  let dt = (() => { try { const v = localStorage.getItem(ARVD); if (v != null) return v === '1'; } catch {} return !matchMedia('(max-width: 720px)').matches; })(), z = 1, lin = 'todas', W = 0, H = 0;
+  const CURTA = ['Antes do dilúvio', 'Noé a Abraão', 'Patriarcas', 'Egito e juízes', 'Reino', 'Exílio e retorno', 'Jesus', 'Novo Testamento'];
+  const faseL = []; { const pri = n => n.lado === 'sacerdotes' ? 2 : n.lado === 'lucas' ? 1 : 0;   // época de cada geração: a da coluna central, senão a de Lucas, senão a dos sacerdotes
+    for (let l = 0; l <= lf + 1; l++) { const f = nos.filter(n => n.l === l).sort((p, q) => pri(p) - pri(q)).map(n => evDe(n)?.fase).find(Boolean); faseL[l] = f ? FASES.findIndex(x => x[0] === f) : -1; }
+    let u = faseL.find(i => i >= 0); for (let l = 0; l < faseL.length; l++) faseL[l] = l >= lf ? FASES.findIndex(x => x[0] === 'Jesus') : faseL[l] >= 0 ? (u = faseL[l]) : u; }   // José e Jesus ficam juntos na época de Jesus
+  const eras = []; faseL.forEach((i, l) => { const u = eras.at(-1); if (u && u.i === i) u.l1 = l; else eras.push({ i, l0: l, l1: l }); });
+  const jacoL = nos.find(n => n.lado === 'tronco' && n.nome === ARVORE.sacerdotes.de).l;
+  const naLinha = n => lin === 'todas' || (lin === 'tronco' ? n.lado === 'tronco' : lin === 'mateus' ? (n.lado === 'tronco' && nos.indexOf(n) >= ini) || n.lado === 'mateus' || n.lado === 'fim'
+    : lin === 'lucas' ? ['tronco', 'lucas', 'fim'].includes(n.lado) : (n.lado === 'tronco' && n.l <= jacoL) || n.lado === 'sacerdotes');
+  const desenhaA = () => { const hh = matchMedia('(max-width: 720px)').matches ? 11 : 12, C = dt ? 108 : Math.max(104, Math.min(200, (arv.clientWidth - 16 - G) / 3)), Rh = 48, w = C - (dt ? 10 : 12);
+    const P = dt ? (c, l) => [G + l * C + C / 2, G + c * Rh + Rh / 2] : (c, l) => [G + c * C + C / 2, l * R + R / 2];
+    W = dt ? G + (lf + 2) * C : G + 3 * C; H = dt ? G + 3 * Rh : (lf + 2.5) * R; box.style.width = W + 'px'; box.style.height = H + 'px';
+    for (const n of nos) { const [x, y] = P(n.c, n.l); Object.assign(n.b.style, { left: x - w / 2 + 'px', top: y - hh + 'px', width: w + 'px' }); n.b.classList.toggle('apagado', !naLinha(n)); }
+    for (const [d, [c, l], k] of tits) { const [x, y] = P(c, l); Object.assign(d.style, dt ? { left: x - C / 2 + 4 + 'px', width: C - 8 + 'px', top: y - Rh / 2 + 4 + 'px', height: Rh - 8 + 'px' } : { left: x - C / 2 + 4 + 'px', width: C - 8 + 'px', top: l * R + 4 + 'px', height: '' });
+      d.classList.toggle('apagado', lin !== 'todas' && k !== lin && k !== 'tronco'); }
+    const passo = dt ? C : R, fundo = eras.map(({ i, l0, l1 }) => { const [nome, cor] = FASES[i], tam = (l1 - l0 + 1) * passo - 8, txt = [nome, CURTA[i]].find(t => t.length * 6.3 < tam) || '', a = l0 * passo + (dt ? G : 0);
+      const r = dt ? `<rect x="${a}" y="0" width="${(l1 - l0 + 1) * C}" height="${H}" fill="${cor}" fill-opacity=".09"/><line x1="${a}" x2="${a}" y1="0" y2="${H}" stroke="${cor}" stroke-opacity=".5"/>`
+        : `<rect x="0" y="${a}" width="${W}" height="${(l1 - l0 + 1) * R}" fill="${cor}" fill-opacity=".09"/><line x1="0" x2="${W}" y1="${a}" y2="${a}" stroke="${cor}" stroke-opacity=".5"/>`;
+      return r + (txt ? dt ? `<text class="era" x="${a + 4}" y="13" fill="${cor}">${txt}</text>` : `<text class="era" transform="translate(13 ${a + 4}) rotate(-90)" text-anchor="end" fill="${cor}">${txt}</text>` : ''); }).join('');
+    svg.innerHTML = fundo + arestas.map(([p, f]) => { const [x1, y1] = P(p.c, p.l), [x2, y2] = P(f.c, f.l), desce = p.filhos.some(g => g.c === p.c && g.l === p.l + 1), forte = lin !== 'todas' && naLinha(p) && naLinha(f), ap = lin !== 'todas' && !forte;
+      const at = ` fill="none" stroke="${forte ? '#3c4036' : '#8a8f84'}" stroke-width="${forte ? 2.5 : 1.5}"${ap ? ' stroke-opacity=".2"' : ''}`;
+      if (dt) { const a = x1 + w / 2, b = x2 - w / 2, m = f.c !== p.c && desce ? a + 4 : b - 6; return `<path d="M${a},${y1} H${m} V${y2} H${b}"${at}/>`; }
+      const a = y1 + hh, b = y2 - hh, m = f.c !== p.c && desce ? a + 4 : b - 6;   // ramo ao lado: dobra logo depois do pai
+      return `<path d="M${x1},${a} V${m} H${x2} V${b}"${at}/>`; }).join('') +
+      liga.map(([a, b]) => { const [xa, ya] = P(a.c, a.l), [xb, yb] = P(b.c, b.l), op = lin === 'todas' ? '' : ' stroke-opacity=".2"';
+        return dt ? `<line x1="${xa}" y1="${ya + hh}" x2="${xb}" y2="${yb - hh}" stroke="#9a3b2a" stroke-dasharray="3 3"${op}/>` : `<line x1="${xa + w / 2}" y1="${ya}" x2="${xb - w / 2}" y2="${yb}" stroke="#9a3b2a" stroke-dasharray="3 3"${op}/>`; }).join('');
+    aplicaZ(); $('#adt').setAttribute('aria-pressed', dt); $('#aep').setAttribute('aria-pressed', !dt); $('#alin').value = lin; };
+  const aplicaZ = () => { box.style.transform = z === 1 ? '' : `scale(${z})`; sizer.style.width = W * z + 'px'; sizer.style.height = H * z + 'px'; $('#azv').textContent = Math.round(z * 100) + '%'; };
+  const zoomA = (nz, cx, cy) => { nz = Math.min(2.5, Math.max(.08, nz)); if (nz === z) return; const r = sizer.getBoundingClientRect(), a = arv.getBoundingClientRect();
+    if (cx == null) { cx = a.left + arv.clientWidth / 2; cy = a.top + arv.clientHeight / 2; }
+    const px = (cx - r.left) / z, py = (cy - r.top) / z; z = nz; aplicaZ(); const r2 = sizer.getBoundingClientRect();
+    arv.scrollLeft += r2.left + px * z - cx; arv.scrollTop += r2.top + py * z - cy; };
+  const verTudo = () => { const lg = $('#arv .arvleg'); z = Math.max(.08, Math.min(1.5, (arv.clientWidth - 24) / W, (arv.clientHeight - (lg ? lg.offsetHeight + 16 : 0) - 16) / H)); aplicaZ(); arv.scrollTo(0, 0); };
+  $('#azm').onclick = () => zoomA(z / 1.25); $('#azp').onclick = () => zoomA(z * 1.25); $('#azv').onclick = () => zoomA(1); $('#azt').onclick = verTudo;
+  const vira = d => { if (d === dt) return; dt = d; try { localStorage.setItem(ARVD, d ? '1' : '0'); } catch {} z = 1; desenhaA(); arv.scrollTo(0, 0); };
+  $('#adt').onclick = () => vira(true); $('#aep').onclick = () => vira(false);
+  $('#alin').onchange = e => { lin = e.target.value; desenhaA(); };
+  arv.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomA(z * Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0015)), e.clientX, e.clientY); }
+    else if (dt && !e.shiftKey && !e.deltaX && arv.scrollHeight <= arv.clientHeight + 1) { e.preventDefault(); arv.scrollLeft += e.deltaY * (e.deltaMode ? 30 : 1); } }, { passive: false });   // deitada: a roda anda para os lados
+  let pan = null, arrastou = false, pin = null;   // arrastar com o mouse move a árvore; um clique curto ainda abre a ficha
+  arv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('input, select, .arvleg')) return; pan = { x: e.clientX, y: e.clientY, sl: arv.scrollLeft, st: arv.scrollTop }; arrastou = false; });
+  addEventListener('pointermove', e => { if (!pan) return; const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (!arrastou && Math.hypot(dx, dy) < 5) return;
+    arrastou = true; arv.classList.add('arrastando'); arv.scrollLeft = pan.sl - dx; arv.scrollTop = pan.st - dy; });
+  addEventListener('pointerup', () => { if (!pan) return; pan = null; arv.classList.remove('arrastando'); setTimeout(() => arrastou = false); });
+  arv.addEventListener('click', e => { if (arrastou) { e.stopPropagation(); e.preventDefault(); arrastou = false; } }, true);
+  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);   // pinça com dois dedos
+  arv.addEventListener('touchstart', e => { if (e.touches.length === 2) pin = { d: dist(e.touches), z }; }, { passive: true });
+  arv.addEventListener('touchmove', e => { if (!pin || e.touches.length !== 2) return; e.preventDefault(); const t = e.touches; zoomA(pin.z * dist(t) / pin.d, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2); }, { passive: false });
+  arv.addEventListener('touchend', e => { if (e.touches.length < 2) pin = null; });
+  $('#darv').addEventListener('keydown', e => { if (e.target.closest('input, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '+' || e.key === '=') zoomA(z * 1.25); else if (e.key === '-') zoomA(z / 1.25); else if (e.key === '0') verTudo(); });
+  const sem = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();   // busca sem acento: nome, depois época, depois nota
+  $('#anomes').replaceChildren(...[...new Set(nos.map(n => n.nome))].sort((p, q) => p.localeCompare(q, 'pt')).concat(FASES.map(f => f[0])).map(t => Object.assign(document.createElement('option'), { value: t })));
+  let ultB = '', iB = 0;
+  const busca = q => { const s = sem(q), res = $('#abres'); if (!s) { res.textContent = ''; return; } let ach = nos.filter(n => sem(n.nome) === s);
+    if (!ach.length) ach = nos.filter(n => sem(n.nome).startsWith(s)); if (!ach.length) ach = nos.filter(n => sem(n.nome).includes(s));
+    if (!ach.length) { const ok = t => sem(t).split(/[^a-z]+/).some(p => p.startsWith(s)), i = [...FASES.keys()].find(k => sem(FASES[k][0]).startsWith(s) || sem(CURTA[k]).startsWith(s)) ?? [...FASES.keys()].find(k => ok(FASES[k][0]) || ok(CURTA[k])) ?? -1; if (i >= 0) { const l = faseL.indexOf(i); ach = nos.filter(n => n.l >= l && n.lado !== 'sacerdotes').sort((p, q) => p.l - q.l).slice(0, 1); } }
+    if (!ach.length) ach = nos.filter(n => sem(n.nota || '').includes(s));
+    if (!ach.length) { res.textContent = 'Nenhum nome encontrado'; return; }
+    iB = s === ultB ? (iB + 1) % ach.length : 0; ultB = s; const n = ach[iB]; res.textContent = ach.length > 1 ? `${iB + 1} de ${ach.length} (Enter para o próximo)` : '';
+    if (!naLinha(n)) { lin = 'todas'; desenhaA(); } abreA(n); };
+  $('#abusca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); busca(e.target.value); } });
+  $('#abusca').addEventListener('input', e => { const v = sem(e.target.value); if (!v) $('#abres').textContent = '';
+    else if ((e.inputType == null || e.inputType === 'insertReplacementText') && [...$('#anomes').options].some(o => sem(o.value) === v)) busca(e.target.value); });
+  const abrir = () => { $('#ver').open = false; $('#darv').showModal(); desenhaA(); };
+  $('#barv').onclick = abrir; $('#barv2').onclick = () => { $('#leg').close(); abrir(); }; addEventListener('resize', () => $('#darv').open && desenhaA());
+  $('#darv').addEventListener('close', fechaA); $('#darv').addEventListener('keydown', e => { if (e.key === 'Escape' && !ficha.hidden) { e.preventDefault(); fechaA(); } }); }
+// arrastar (mouse ou toque) ou setas do teclado na alça ⠿ reordenam grupos e faixas
+function alca(item, nome) {
+  const s = document.createElement('span'); s.className = 'alca'; s.textContent = '⠿'; s.tabIndex = 0; s.setAttribute('role', 'button');
+  s.setAttribute('aria-label', `Mover ${nome} (setas para cima e para baixo)`); s.title = 'Arraste para mudar a ordem';
+  const irmaos = () => [...item.parentNode.children].filter(x => x.tagName === item.tagName);
+  s.onpointerdown = e => { e.preventDefault(); item.classList.add('arrastando');   // na janela: mover o item no DOM perde a captura do ponteiro
+    const mv = e => { for (const o of irmaos()) { if (o === item) continue; const b = o.getBoundingClientRect();
+        if (e.clientY > b.top && e.clientY < b.bottom) { item.parentNode.insertBefore(item, e.clientY < b.top + b.height / 2 ? o : o.nextSibling); break; } } },
+      fim = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim); item.classList.remove('arrastando'); reordena(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', fim); addEventListener('pointercancel', fim); };
+  s.onkeydown = e => { const l = irmaos(), i = l.indexOf(item), d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+    if (!d || !l[i + d]) return; e.preventDefault(); item.parentNode.insertBefore(item, d < 0 ? l[i - 1] : l[i + 1].nextSibling); s.focus(); reordena(); };
+  return s;
+}
+function reordena() {
+  const nova = [...$('#faixas').children].filter(x => x.grupo).flatMap(fs => { const blocos = [...fs.querySelectorAll('.bloco')];
+    const tops = blocos.length ? blocos.map(b => b.faixa) : FAIXAS.filter(f => f.grupo === fs.grupo && !f.dentro);
+    return tops.flatMap(f => [f, ...f.filhos]); });
+  FAIXAS.splice(0, FAIXAS.length, ...nova); FAIXAS.forEach(f => f.filhos = FAIXAS.filter(c => c.dentro === f.id));
+  try { localStorage.setItem(ORDEM, JSON.stringify(FAIXAS.map(f => f.id))); } catch {}
+  const pos = g => FAIXAS.findIndex(f => f.grupo === g);   // a barra de temas segue a nova ordem dos grupos
+  for (const [b, g, , aparte] of [...temas].sort((a, b) => pos(a[1]) - pos(b[1]))) (aparte ? fechaBarra : sepTemas).before(b);
+  pede();
+}
+const caixas = [], opcoes = [];
+{ const box = document.createElement('div'); box.className = 'exibir';
+  { const l = document.createElement('label'), s = document.createElement('select'); s.id = 'escala'; l.append('Escala do tempo ', s);   // o mesmo que Ajustado e Real no topo
+    for (const [v, txt] of [[1, 'Ajustado (alarga os períodos com mais conteúdo)'], [0, 'Real (cada ano no mesmo espaço)']]) s.add(new Option(txt, v));
+    s.onchange = () => $(`#modos button[data-m="${s.value}"]`).click(); box.append(l); }
+  for (const [chave, txt] of [['grade', 'Grade vertical dos anos'], ['barra', 'Barra de temas no topo'], ['legenda', 'Legenda na parte de baixo'], ['confortavel', 'Espaçamento confortável (faixas mais altas; o padrão é compacto)']]) {
+    const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; l.append(i, txt); box.append(l);
+    i.onchange = () => { exibir[chave] = i.checked; salvaExib(); sincroniza(); pede(); }; opcoes.push([i, chave]);
+    if (chave === 'grade') { const s = document.createElement('select'); s.id = 'passo'; s.setAttribute('aria-label', 'Intervalo da grade');
+      for (const [v, txt] of [[0, 'pelo eixo'], [1, 'a cada ano'], [5, 'a cada 5 anos'], [10, 'a cada 10 anos'], [50, 'a cada 50 anos'], [100, 'a cada 100 anos']]) s.add(new Option(txt, v));
+      s.value = exibir.passo; s.onchange = () => { exibir.passo = +s.value; exibir.grade = true; i.checked = true; salvaExib(); sincroniza(); pede(); }; l.append(' ', s); } }
+  { const ex = document.createElement('div'); ex.className = 'exporta';   // exportar a vista como está (pedido do autor, 13/12/2026)
+    ex.append(Object.assign(document.createElement('b'), { textContent: 'Exportar o que está na tela' }));
+    const msg = Object.assign(document.createElement('small'), { className: 'expmsg' }); msg.setAttribute('aria-live', 'polite');
+    for (const [txt, fmt] of [['Imagem (PNG)', 'png'], ['PDF', 'pdf']]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.onclick = () => exporta(fmt, msg); ex.append(b); }
+    ex.append(msg); box.append(ex); }
+  $('#exib').append(box); }                   // [input, faixas que ele controla]
+const caixa = (pai, txt, ids, cls, extra) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox';
+  if (cls) l.className = cls; l.append(i, txt); if (extra) { const s = document.createElement('small'); s.textContent = extra; l.append(s); }
+  i.onchange = () => { ids.forEach(id => i.checked ? ocultos.delete(id) : ocultos.add(id)); sincroniza(); salva(); pede(); };
+  caixas.push([i, ids]); pai.append(l); return l; };
+for (const g of new Set(FAIXAS.map(f => f.grupo))) {
+  const fs = document.createElement('fieldset'), lg = document.createElement('legend'), fx = FAIXAS.filter(f => f.grupo === g);
+  fs.grupo = g; lg.className = 'linha'; lg.append(alca(fs, 'o grupo ' + g)); caixa(lg, g, fx.map(f => f.id)); fs.append(lg);
+  if (!APARTE.includes(g)) { const l = document.createElement('label'), i = document.createElement('input'); l.className = 'proprio'; i.type = 'checkbox';
+    l.append(i, 'linha própria'); lg.append(l); i.onchange = () => { i.checked ? separados.add(g) : separados.delete(g); salvaSep(); sincroniza(); pede(); }; opcoes.push([i, g]); }
+  if (fx.length > 1) for (const f of fx.filter(f => !f.dentro)) {
+    const bloco = document.createElement('div'), lin = document.createElement('div'); bloco.className = 'bloco'; bloco.faixa = f; lin.className = 'linha';
+    lin.append(alca(bloco, f.nome)); caixa(lin, f.nome, [f.id]); bloco.append(lin);
+    for (const c of f.filhos) caixa(bloco, c.nome, [c.id], 'sub', c.zoom > 1 ? ' (ao aproximar)' : '');
+    fs.append(bloco);
+  }
+  $('#faixas').append(fs);
+}
+const temas = [], topo = ids => ids.filter(id => !FAIXAS.find(f => f.id === id).dentro);
+for (const g of new Set(FAIXAS.map(f => f.grupo))) {
+  const fxs = FAIXAS.filter(f => f.grupo === g), ids = fxs.map(f => f.id), aparte = APARTE.includes(g), b = document.createElement('button');
+  const cor = (fxs.find(f => f.id === 'marcos') || fxs[0]).cor;
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = cor; dot.setAttribute('aria-hidden', 'true');
+  b.append(dot, document.createTextNode(g)); temas.push([b, g, ids, aparte]);
+  let x0b = null, moveu = false;   // arrastar o botão na barra muda a ordem dos temas; um clique simples liga/separa
+  b.onpointerdown = e => { moveu = false; if (e.pointerType === 'touch') return;   // no toque o gesto rola a barra; a ordem muda nas Configurações
+    x0b = e.clientX;
+    const mv = e => { if (!moveu && Math.abs(e.clientX - x0b) < 8) return; if (!moveu) { moveu = true; b.classList.add('arrastando'); }
+        for (const o of temas.filter(t => t[3] === aparte).map(t => t[0])) { if (o === b) continue; const r = o.getBoundingClientRect();
+          if (e.clientX > r.left && e.clientX < r.right) { o.parentNode.insertBefore(b, e.clientX < r.left + r.width / 2 ? o : o.nextSibling); break; } } },
+      fim = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', fim); removeEventListener('pointercancel', fim);
+        if (!moveu) return; b.classList.remove('arrastando');
+        for (const o of $('#temas').querySelectorAll('button:not(.fecha)')) $('#faixas').append([...$('#faixas').children].find(x => x.grupo === o.textContent));
+        reordena(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', fim); addEventListener('pointercancel', fim); };
+  b.onclick = () => { if (moveu) { moveu = false; return; } const tudoOff = topo(ids).every(id => ocultos.has(id));
+    if (aparte) ids.forEach(id => tudoOff ? ocultos.delete(id) : ocultos.add(id));
+    else if (tudoOff) ids.forEach(id => ocultos.delete(id)); else separados.has(g) ? separados.delete(g) : separados.add(g);
+    sincroniza(); salva(); salvaSep(); pede(); };
+}
+const rot = txt => Object.assign(document.createElement('small'), { textContent: txt });
+const sepTemas = Object.assign(document.createElement('span'), { className: 'sepbar' }); sepTemas.setAttribute('aria-hidden', 'true');
+const rotAparte = rot('À parte:');
+const fechaBarra = Object.assign(document.createElement('button'), { className: 'fecha', textContent: '×', title: 'Ocultar a barra (volta em Configurações › Exibição)' });
+fechaBarra.setAttribute('aria-label', 'Ocultar a barra de temas'); fechaBarra.onclick = () => { exibir.barra = false; salvaExib(); sincroniza(); pede(); };
+$('#temas').append(rot('Separar da linha do tempo:'), ...temas.filter(t => !t[3]).map(t => t[0]), sepTemas, rotAparte, ...temas.filter(t => t[3]).map(t => t[0]), fechaBarra);
+function sincroniza() {
+  for (const [i, c] of opcoes) if (c in exibir) i.checked = exibir[c]; else { i.checked = separados.has(c); i.disabled = FAIXAS.filter(f => f.grupo === c && !f.dentro).every(f => ocultos.has(f.id)); }
+  $('#temas').classList.toggle('oculta', !exibir.barra);
+  for (const [b, g, ids, aparte] of temas) { const off = topo(ids).every(id => ocultos.has(id));
+    b.setAttribute('aria-pressed', aparte ? !off : !off && separados.has(g)); b.classList.toggle('off', off); b.classList.toggle('sep', !aparte);
+    b.title = aparte ? (off ? 'Mostrar em linha própria' : 'Esconder') : off ? 'Desligado: clique para mostrar na linha do tempo' : separados.has(g) ? 'Juntar de novo à linha do tempo' : 'Separar numa linha própria'; } for (const [i, ids] of caixas) { const ef = ids.filter(id => { const f = FAIXAS.find(x => x.id === id); return !(f.dentro && ocultos.has(f.dentro)); });
+  const on = ef.filter(id => !ocultos.has(id)).length;   // filhas de mãe desligada não contam
+  i.checked = on > 0; i.indeterminate = on > 0 && on < ef.length;
+  const f = ids.length === 1 && FAIXAS.find(x => x.id === ids[0]); i.disabled = !!(f && f.dentro && ocultos.has(f.dentro)); } }
+const rest = document.createElement('button'); rest.className = 'rest'; rest.textContent = 'Restaurar o padrão';
+const fechaCfg = Object.assign(document.createElement('button'), { className: 'rest', textContent: 'Fechar' }); fechaCfg.onclick = () => $('#cfg').open = false;
+$('#cfg').addEventListener('toggle', () => { const f = $('#cfgp'); f.style.left = f.style.right = ''; f.classList.remove('esq');   // o painel abre para o lado que tem espaço
+  if ($('#cfg').open) { $('#escala').value = $('#modos button[aria-pressed=true]')?.dataset.m ?? 1; $('#ver').open = false; if (!matchMedia('(max-width: 720px)').matches && f.getBoundingClientRect().left < 8) { Object.assign(f.style, { left: '0', right: 'auto' }); f.classList.add('esq'); } } });
+function ligaAbas(raiz) {
+  const abas = [...raiz.querySelectorAll('[role=tab]')];
+  const mostra = a => { for (const b of abas) { const on = b === a; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !on; } };
+  abas.forEach((b, i) => { b.onclick = () => mostra(b); b.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const o = abas[(i + d + abas.length) % abas.length]; mostra(o); o.focus(); }; });
+}
+ligaAbas($('#cfgp'));
+ligaAbas($('#leg'));
+$('#ver').addEventListener('toggle', () => { if ($('#ver').open) $('#cfg').open = false; });
+rest.onclick = () => {
+  ajFx = {}; lpAntes = null; salvaAlt();
+  Object.assign(exibir, { grade: false, passo: 0, barra: true, legenda: true, confortavel: false }); salvaExib(); $('#passo').value = 0;
+  try { localStorage.removeItem(ORDEM); } catch {}
+  FAIXAS.sort((a, b) => ORIGINAL.indexOf(a.id) - ORIGINAL.indexOf(b.id));
+  FAIXAS.forEach(f => f.filhos = FAIXAS.filter(c => c.dentro === f.id));
+  const fss = [...$('#faixas').children];
+  for (const g of new Set(FAIXAS.map(f => f.grupo))) {
+    const fs = fss.find(x => x.grupo === g); if (!fs) continue;
+    $('#faixas').append(fs);
+    for (const f of FAIXAS.filter(x => x.grupo === g && !x.dentro)) { const bl = [...fs.querySelectorAll('.bloco')].find(x => x.faixa === f); if (bl) fs.append(bl); }
+  }
+  const posG = g => FAIXAS.findIndex(f => f.grupo === g);
+  for (const [b, g, , aparte] of [...temas].sort((a, b) => posG(a[1]) - posG(b[1]))) (aparte ? fechaBarra : sepTemas).before(b);
+  ocultos.clear(); PADRAO.forEach(id => ocultos.add(id)); separados.clear();
+  sincroniza(); salva(); salvaSep(); pede(); anuncia('Configurações restauradas para o padrão.');
+}; $('#cfgp .cfgfim').append(rest, fechaCfg);
+sincroniza();
+document.querySelectorAll('#modos button').forEach(b => b.onclick = () => mudaModo(+b.dataset.m));
+$('#mais').onclick = () => zoom(1.5); $('#menos').onclick = () => zoom(1 / 1.5);
+new ResizeObserver(pede).observe(svg);
+W = svg.clientWidth; k = kMin(); rodape(1); desenha(); if (aplica(false)) { dica = false; rodape(modoAlvo); }
+</script>
+</body>
+</html>
