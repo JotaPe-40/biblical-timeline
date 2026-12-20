@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Linha do Tempo Bíblica</title>
 <style>
 :root {
@@ -27,7 +27,7 @@
 }
 * { box-sizing: border-box; }
 ::selection { background: var(--destaque-suave); color: var(--tinta); }
-html, body { height: 100%; margin: 0; overflow: hidden; }
+html, body { height: 100%; height: 100dvh; margin: 0; overflow: hidden; }
 body { display: flex; flex-direction: column; background: var(--papel); color: var(--tinta); font: 15px/1.45 "Source Sans 3", "Segoe UI", system-ui, sans-serif; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -176,7 +176,7 @@ main { position: relative; flex: 1; min-height: 0; }
 dialog { border: 1px solid var(--linha); border-radius: 10px; width: min(860px, 94vw); max-height: 92vh; padding: 18px 22px; background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra-md); }
 dialog[open]:not(#dlg):not(#darv) { animation: dlgIn 190ms var(--ease-out); }
 dialog::backdrop { background: rgba(28, 30, 26, .42); backdrop-filter: blur(2px); }
-#dlg, #darv { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
+#dlg, #darv { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; }
 #dlg[open], #darv[open] { display: flex; flex-direction: column; }
 #dlg .topo, #darv .topo { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid var(--linha); }
 #dlg h2, #darv h2 { margin: 0; font-size: 17px; flex: 1; } #dlg .topo .fechar, #darv .topo .fechar { float: none; margin: 0; }
@@ -218,6 +218,44 @@ dialog p { font-size: 14.5px; }
   #cfgp { position: fixed; left: 10px; right: 10px; top: auto; bottom: 10px; min-width: 0; max-height: 70vh; }
   header h1 { width: auto; flex: 1; } #arvc .no { height: 24px; line-height: 22px; font-size: 12.5px; } #modos button { padding: 4px 8px; }
   button, summary { padding: 5px 8px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hsep { display: none; }
+  header { flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 3px max(10px, env(safe-area-inset-right)) 3px max(10px, env(safe-area-inset-left)); justify-content: flex-start; scrollbar-width: none; }
+  header::-webkit-scrollbar { display: none; }
+  header h1 { display: none; }
+  header .grupo { flex-wrap: nowrap; flex: none; gap: 4px; }
+  #atalhos { order: 0; width: auto; flex-wrap: nowrap; }
+  .busca-wrap { flex: none; }
+  #busca { width: 124px; padding: 2px 6px 2px 24px; font-size: 13px; }
+  #ir { padding: 2px 6px; font-size: 13px; max-width: 112px; }
+  header button, header summary { padding: 3px 8px; font-size: 13px; }
+  #zctrl button { padding: 2px 7px; }
+  #zpct { font-size: 11.5px; padding: 0 4px; min-width: 2.8em; }
+  #temas { padding: 2px max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left)); gap: 4px; font-size: 12px; }
+  #temas small { font-size: 11px; }
+  #temas button { padding: 2px 8px; font-size: 12px; }
+  #temas .fecha { min-width: 24px; min-height: 24px; }
+  #legenda { display: none; }
+  #rodape { padding: 1px max(10px, env(safe-area-inset-right)) max(1px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); font-size: 11.5px; }
+  #nota { display: none; }
+  #trilha button { min-height: 22px; padding: 1px 5px; }
+  #barraMedir { top: 4px; padding: 3px 10px; font-size: 12px; }
+  #ficha { top: 4px; bottom: 4px; right: max(6px, env(safe-area-inset-right)); left: auto; width: min(310px, 46vw); max-height: none; }
+  #ficha.esq { left: max(6px, env(safe-area-inset-left)); right: auto; }
+  #ficha .fcab { padding: 8px 10px 6px; }
+  #ficha .fcorpo { padding: 8px 10px; font-size: 13px; }
+  #ficha .frod { padding: 6px 10px; }
+  #cfgp { position: fixed; top: 38px; bottom: auto; right: max(8px, env(safe-area-inset-right)); left: auto; width: min(360px, calc(100vw - 16px)); min-width: 0; max-height: calc(100dvh - 46px); z-index: 20; }
+  #vermenu { position: fixed; top: 38px; right: max(8px, env(safe-area-inset-right)); left: auto; z-index: 20; }
+  dialog { max-height: calc(100dvh - 16px); padding: 12px 16px; }
+  #dlg .topo, #darv .topo { padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left)); }
+  #dlg h2, #darv h2 { font-size: 15px; }
+  .arvbar { padding: 3px max(12px, env(safe-area-inset-right)) 3px max(12px, env(safe-area-inset-left)); font-size: 12.5px; gap: 6px; }
+  .arvleg { font-size: 11.5px; margin: 4px 8px; }
+  #clegenda, :is(#cficha, #aficha) { top: 0; bottom: 0; width: min(320px, 46vw); max-height: none; padding: 10px 12px; }
+  #clegenda { left: 0; right: auto; }
+  :is(#cficha, #aficha) { right: 0; left: auto; }
 }
 #arvw { flex: 1; min-height: 0; position: relative; } #arv { height: 100%; overflow: auto; display: flex; flex-direction: column; touch-action: pan-x pan-y; } #arv > * { flex-shrink: 0; }
 #arv.arrastando { cursor: grabbing; user-select: none; } #arvz { margin: auto; position: relative; }
@@ -329,7 +367,9 @@ const set = (e, at) => { for (const k in at) e.setAttribute(k, at[k]); };
 const el = (t, pai, at = {}) => { const e = document.createElementNS(NS, t); set(e, at); pai.append(e); return e; };
 // densidade (pedido do autor, 13/12/2026): compacta por padrão, para ver mais faixas de uma vez; confortável é a medida antiga
 let LINHA = 21, CAB = 16, VAO = 6;
-const TIT = .64, TOTAL = AJUSTE.at(-1)[1], EIXO = 40, MINI = 20, TOPO = EIXO + MINI, RODA = 22;   // RODA: régua de anos repetida embaixo, logo acima da legenda
+let EIXO = 40, MINI = 20, TOPO = EIXO + MINI, RODA = 22;   // RODA: régua de anos repetida embaixo, logo acima da legenda
+const TIT = .64, TOTAL = AJUSTE.at(-1)[1];
+const paisagem = () => matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
 const GROSSO = matchMedia('(pointer: coarse)').matches, ALVO = GROSSO ? 34 : 24;   // tamanho mínimo do alvo de clique/toque
 const CERT = { aprox: 'Data aproximada.', calc: 'Data calculada pelo texto bíblico.', simb: 'Posição simbólica: a data não foi revelada ou é aberta.',
   trad: 'Posição que vem da tradição (rabínica, Josefo ou cristã antiga), não do texto bíblico.',
@@ -638,7 +678,9 @@ function distribui(f) {
 }
 
 function desenha() {
-  [LINHA, CAB, VAO] = exibir.confortavel ? [25, 20, 8] : [21, 16, 6]; document.body.classList.toggle('confortavel', !!exibir.confortavel);
+  const pais = paisagem();
+  [EIXO, MINI, RODA] = pais ? [26, 14, 0] : [40, 20, 22]; TOPO = EIXO + MINI;
+  [LINHA, CAB, VAO] = exibir.confortavel && !pais ? [25, 20, 8] : [21, 16, 6]; document.body.classList.toggle('confortavel', !!exibir.confortavel && !pais);
   W = svg.clientWidth; H = svg.clientHeight;
   k = Math.max(kMin(), k);   // o teto (KMAX) vale só ao aproximar; no arrasto ele encolhia o zoom
   const borda = 60 / k; x0 = W / k >= TOTAL + borda || k <= kMin() * 1.0001 ? (TOTAL - W / k) / 2 : Math.min(TOTAL + borda - W / k, Math.max(-borda, x0));
@@ -837,7 +879,7 @@ function desenhaEixo() {
   // minimapa: as eras na largura da tela e um retângulo com o trecho visível
   const mx = u => 4 + u / TOTAL * (W - 8);
   for (const { e } of fundos) { const a = mx(pos(e.de)), b = mx(pos(e.ate)), r = el('rect', gEixo, { x: a, y: EIXO + 3, width: Math.max(1, b - a - 1), height: MINI - 6, rx: 2, fill: e.cor });
-    if (b - a > larg(e.nome, 600) * .8 + 6) { const t = el('text', gEixo, { x: (a + b) / 2, y: EIXO + MINI - 6, class: 'minitxt', 'text-anchor': 'middle', fill: tinta(e.cor) }); t.textContent = e.nome; } }
+    if (MINI >= 18 && b - a > larg(e.nome, 600) * .8 + 6) { const t = el('text', gEixo, { x: (a + b) / 2, y: EIXO + MINI - 6, class: 'minitxt', 'text-anchor': 'middle', fill: tinta(e.cor) }); t.textContent = e.nome; } }
   const ja = Math.max(4, mx(x0)), jb = Math.min(W - 4, mx(x0 + W / k));
   if (jb - ja < W - 12) {
     if (ja > 4) el('rect', gEixo, { x: 4, y: EIXO + 3, width: ja - 4, height: MINI - 6, fill: '#fdfcf9', 'fill-opacity': .52, 'pointer-events': 'none' });
@@ -845,20 +887,22 @@ function desenhaEixo() {
   }
   el('rect', gEixo, { x: ja, y: EIXO + 1, width: Math.max(6, jb - ja), height: MINI - 2, rx: 3, fill: '#fff', 'fill-opacity': .24, stroke: '#1c1e1a', 'stroke-width': 1.8 });
   el('line', gEixo, { x2: W, y1: TOPO, y2: TOPO, stroke: '#dcd9cf' });
-  // a mesma régua embaixo, logo acima da legenda, para ler o ano sem subir os olhos
-  const yR = H - RODA; el('rect', gEixo, { y: yR, width: W, height: RODA, fill: '#fdfcf9' }); el('line', gEixo, { x2: W, y1: yR, y2: yR, stroke: '#1c1e1a', opacity: .5 });
+  // a mesma régua embaixo, logo acima da legenda, para ler o ano sem subir os olhos (oculta em paisagem mobile para ganhar área)
+  const yR = H - RODA;
+  if (RODA) { el('rect', gEixo, { y: yR, width: W, height: RODA, fill: '#fdfcf9' }); el('line', gEixo, { x2: W, y1: yR, y2: yR, stroke: '#1c1e1a', opacity: .5 }); }
   // folga do ~6000: mancha difusa no eixo, sem começo nem fim marcados
   const g1 = px(Math.max(HOJE, VOLTA - FOLGA)), g2 = px(VOLTA + FOLGA), f1 = Math.max(-5, g1), f2 = Math.min(W + 5, g2);
   set(difuso, { x1: g1, x2: g2 }); set(picoDifuso, { offset: (px(VOLTA) - g1) / Math.max(1, g2 - g1) });
-  if (f2 > f1) for (const y of [EIXO - 9, H - RODA]) el('rect', gEixo, { x: f1, y, width: f2 - f1, height: 9, fill: 'url(#difuso)' });
+  if (f2 > f1) for (const y of RODA ? [EIXO - 9, H - RODA] : [EIXO - 7]) el('rect', gEixo, { x: f1, y, width: f2 - f1, height: RODA ? 9 : 7, fill: 'url(#difuso)' });
   larg('', 700);
   const pas = exibir.passo, mul = { 1: 5, 5: 10, 10: 50, 50: 100, 100: 500 }[pas], cen = Math.max(CRIACAO, Math.min(HOJE - (mul || 0), anoEm(x0 + W / 2 / k))),
     gradeOk = exibir.grade && pas && px(cen + mul) - px(cen) >= 40;   // a grade escolhida só quando as linhas fortes ficam a 40 px ou mais; senão, a do eixo
+  const yTxt = EIXO === 40 ? 20 : EIXO - 9;
   const usados = [], poe = (ano, txt, forte) => {
     const x = px(ano); if (x < -40 || x > W + 40) return; const w = ctx.measureText(txt).width + 14;
     if (usados.some(u => Math.abs(u[0] - x) < (u[1] + w) / 2)) return; usados.push([x, w]); if (exibir.grade && !gradeOk) el('line', gGrade, { x1: x, x2: x, y1: TOPO, y2: H });
-    el('line', gEixo, { x1: x, x2: x, y1: EIXO - 7, y2: EIXO, stroke: '#1c1e1a' }); el('line', gEixo, { x1: x, x2: x, y1: yR, y2: yR + 5, stroke: '#1c1e1a' });
-    for (const y of [20, yR + 17]) { const t = el('text', gEixo, { x: Math.min(W - w / 2 + 7, Math.max(w / 2 - 7, x)), y, class: 'eixo', 'text-anchor': 'middle' }); t.textContent = txt; if (forte) t.style.cssText = 'font-weight:700;fill:#1c1e1a'; }
+    el('line', gEixo, { x1: x, x2: x, y1: EIXO - (RODA ? 7 : 5), y2: EIXO, stroke: '#1c1e1a' }); if (RODA) el('line', gEixo, { x1: x, x2: x, y1: yR, y2: yR + 5, stroke: '#1c1e1a' });
+    for (const y of RODA ? [yTxt, yR + 17] : [yTxt]) { const t = el('text', gEixo, { x: Math.min(W - w / 2 + 7, Math.max(w / 2 - 7, x)), y, class: 'eixo', 'text-anchor': 'middle' }); t.textContent = txt; if (forte) t.style.cssText = 'font-weight:700;fill:#1c1e1a'; }
   };
   poe(VOLTA, '~6000', 1); poe(HOJE, 'hoje', 1); poe(CRIACAO, 'Criação', 1); poe(MIL, '~7000', 1); poe(T, 'acordo', 1); poe(T + 3.5, '3,5 anos', 1);
   for (let i = 1; i < 7; i++) poe(T + i, i > 1 ? `${i} anos` : '1 ano');
@@ -1058,7 +1102,7 @@ addEventListener('keydown', e => {
 
 function mostraItem(e) {          // leva a vista até o marco, se ele estiver fora dela ou sob a ficha
   const f = FAIXAS.find(x => x.id === e.faixa), yy = f.y + CAB + (f.off + Math.max(0, e.l)) * LINHA, xx = px(e.de), fi = $('#ficha');
-  const cel = matchMedia('(max-width: 720px)').matches && !fi.hidden;
+  const cel = !paisagem() && matchMedia('(max-width: 720px)').matches && !fi.hidden;
   const base = (cel ? H - fi.offsetHeight - 20 : H) - RODA;
   if (xx < 30 || xx > W - 30) x0 = pos(e.de) - W / 2 / k;
   if (yy - y0 < 0 || yy - y0 > base - TOPO - LINHA) y0 = yy - (base - TOPO) / 3;
@@ -1131,7 +1175,7 @@ const arrastavel = (caixa, eAlca) => { if (GROSSO) return;
     caixa.addEventListener('pointermove', mv); caixa.addEventListener('pointerup', solta, { once: true }); caixa.addEventListener('pointercancel', solta, { once: true }); }); };
 arrastavel($('#ficha'), t => !!t.closest('.fcab'));
 arrastavel($('#leg'), t => !!t.closest('.ltit'));
-addEventListener('resize', () => { if (matchMedia('(max-width: 720px)').matches) for (const c of [$('#ficha'), $('#leg')]) for (const q of ['left', 'top', 'right', 'bottom', 'margin']) c.style.removeProperty(q); });
+addEventListener('resize', () => { if (paisagem() || matchMedia('(max-width: 720px)').matches) for (const c of [$('#ficha'), $('#leg')]) for (const q of ['left', 'top', 'right', 'bottom', 'margin']) c.style.removeProperty(q); });
 const botao = (pai, txt, fn) => { const b = document.createElement('button'); b.textContent = txt; b.onclick = fn; pai.append(b); };
 $('#tudo').onclick = () => fecha(1) || vaiPara(...ATALHOS[0].slice(1, 4));
 $('#bleg').onclick = () => $('#leg').showModal();
@@ -1155,8 +1199,8 @@ document.querySelectorAll('dialog .fechar').forEach(b => b.onclick = () => b.clo
   const pop = $('#cpop'), ficha = $('#cficha'), leg = $('#clegenda'), bl = $('#cbleg'), botoes = [], legB = [], cosmo = $('#cosmo'), cm = $('#cmapa');
   const novo = (tag, pai, txt, cls) => { const n = document.createElement(tag); if (txt) n.textContent = txt; if (cls) n.className = cls; pai.append(n); return n; };
   const partes = i => { const [t, d] = COSMOLOGIA[i], m = d.match(/^(.*?)\s*\(([^()]*\d[^()]*)\)\.?$/); return [t, m ? m[1] : d, m && m[2]]; };
-  const ajusta = () => { if (!$('#dlg').open) return; const d = !matchMedia('(max-width: 720px)').matches;   // o mapa encolhe para não ficar sob a ficha ou a legenda
-    const pl = d && !leg.hidden ? 420 : 0, pr = d && !ficha.hidden ? 420 : 0, pb = d ? 0 : !ficha.hidden ? ficha.offsetHeight : !leg.hidden ? leg.offsetHeight : 0;
+  const ajusta = () => { if (!$('#dlg').open) return; const d = paisagem() || !matchMedia('(max-width: 720px)').matches;   // o mapa encolhe para não ficar sob a ficha ou a legenda
+    const pl = d && !leg.hidden ? leg.offsetWidth || 420 : 0, pr = d && !ficha.hidden ? ficha.offsetWidth || 420 : 0, pb = d ? 0 : !ficha.hidden ? ficha.offsetHeight : !leg.hidden ? leg.offsetHeight : 0;
     cosmo.style.padding = `8px ${pr + 8}px ${pb + 8}px ${pl + 8}px`; cm.style.height = Math.max(120, Math.min(cosmo.clientHeight - 16 - pb, (cosmo.clientWidth - 16 - pl - pr) * 1.4144)) + 'px'; };
   const fechaF = () => { ficha.hidden = true; [...botoes, ...legB].forEach(b => b.classList.remove('ativo')); ajusta(); };
   const abreC = i => { const [t, d, r] = partes(i); botoes.forEach((b, j) => b.classList.toggle('ativo', j === i)); legB.forEach((b, j) => b.classList.toggle('ativo', j === i)); ficha.replaceChildren(); ficha.hidden = false;
@@ -1213,7 +1257,7 @@ document.querySelectorAll('dialog .fechar').forEach(b => b.onclick = () => b.clo
   const mtLista = [...nos.filter((m, i) => m.lado === 'tronco' && i >= ini), ...nos.filter(m => m.lado === 'mateus' && !m.cls.includes('omit')), ...nos.filter(m => m.lado === 'fim')];
   const luLista = [nos.find(m => m.lado === 'fim'), ...nos.filter(m => m.lado === 'lucas').reverse(), ...nos.filter(m => m.lado === 'tronco').reverse()];
   luLista.splice(luLista.findIndex(m => m.nome === 'Selá') + 1, 0, 'Cainã');   // o Cainã de Lc 3:36, que o hebraico não tem
-  const mostraF = foco => { const cel = matchMedia('(max-width: 720px)').matches, arv = $('#arv'); $('#arvw').classList.add('com'); arv.style.paddingBottom = cel ? ficha.offsetHeight + 'px' : ''; ficha.scrollTop = 0;
+  const mostraF = foco => { const cel = !paisagem() && matchMedia('(max-width: 720px)').matches, arv = $('#arv'); $('#arvw').classList.add('com'); arv.style.paddingBottom = cel ? ficha.offsetHeight + 'px' : ''; ficha.scrollTop = 0;
     if (!foco) return; const visH = arv.clientHeight - (cel ? ficha.offsetHeight : 0), visW = arv.clientWidth - (cel ? 0 : ficha.offsetWidth), fr = foco.getBoundingClientRect(), ar = arv.getBoundingClientRect();   // o nome escolhido fica à vista, fora da ficha
     const ry = fr.top - ar.top, rx = fr.left - ar.left, dy = ry < 10 || ry > visH - 40 ? ry + fr.height / 2 - visH / 2 : 0, dx = rx < 10 || rx + fr.width > visW - 10 ? rx + fr.width / 2 - visW / 2 : 0;
     if (dx || dy) arv.scrollBy({ left: dx, top: dy, behavior: calmo ? 'auto' : 'smooth' }); };
@@ -1417,7 +1461,7 @@ function sincroniza() {
 const rest = document.createElement('button'); rest.className = 'rest'; rest.textContent = 'Restaurar o padrão';
 const fechaCfg = Object.assign(document.createElement('button'), { className: 'rest', textContent: 'Fechar' }); fechaCfg.onclick = () => $('#cfg').open = false;
 $('#cfg').addEventListener('toggle', () => { const f = $('#cfgp'); f.style.left = f.style.right = ''; f.classList.remove('esq');   // o painel abre para o lado que tem espaço
-  if ($('#cfg').open) { $('#escala').value = $('#modos button[aria-pressed=true]')?.dataset.m ?? 1; $('#ver').open = false; if (!matchMedia('(max-width: 720px)').matches && f.getBoundingClientRect().left < 8) { Object.assign(f.style, { left: '0', right: 'auto' }); f.classList.add('esq'); } } });
+  if ($('#cfg').open) { $('#escala').value = $('#modos button[aria-pressed=true]')?.dataset.m ?? 1; $('#ver').open = false; if (!paisagem() && !matchMedia('(max-width: 720px)').matches && f.getBoundingClientRect().left < 8) { Object.assign(f.style, { left: '0', right: 'auto' }); f.classList.add('esq'); } } });
 function ligaAbas(raiz) {
   const abas = [...raiz.querySelectorAll('[role=tab]')];
   const mostra = a => { for (const b of abas) { const on = b === a; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !on; } };
